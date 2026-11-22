@@ -128,6 +128,17 @@ export function QuizSetupScreen() {
           <Text style={styles.heroSub}>{tr('quizSetup.heroSub')}</Text>
         </View>
 
+        {AI_CAPS.quiz && (
+          <Pressable onPress={() => nav.push('QuickCheck')} style={styles.quickCard} accessibilityRole="button">
+            <View style={styles.quickIcon}><Ionicons name="flash" size={20} color={colors.primary} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.quickTitle}>{tr('quickCheck.entryTitle')}</Text>
+              <Text style={styles.quickSub}>{tr('quickCheck.entrySub')}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+          </Pressable>
+        )}
+
         {AI_CAPS.quiz && (<>
         <SectionHeader title={tr('quizSetup.ownTextOrPhoto')} />
         <Card>
@@ -307,6 +318,10 @@ export function QuizSetupScreen() {
 }
 
 const styles = StyleSheet.create({
+  quickCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  quickIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.iconTint, alignItems: 'center', justifyContent: 'center' },
+  quickTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  quickSub: { fontSize: font.small, color: colors.textMuted, marginTop: 2 },
   hero: { alignItems: 'center', paddingVertical: spacing.md, gap: 6, marginBottom: spacing.md },
   heroIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 8, opacity: 0.7 },
   heroTitle: { fontSize: 16, fontWeight: '600', color: colors.text, lineHeight: 22 },

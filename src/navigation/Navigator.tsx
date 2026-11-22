@@ -18,6 +18,7 @@ import { NotesScreen } from '../screens/NotesScreen';
 import { NoteEditorScreen } from '../screens/NoteEditorScreen';
 import { RecordLectureScreen } from '../screens/RecordLectureScreen';
 import { AfterClassScreen } from '../screens/AfterClassScreen';
+import { QuickCheckScreen } from '../screens/QuickCheckScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AiKeyScreen } from '../screens/AiKeyScreen';
 import { CreditsScreen } from '../screens/CreditsScreen';
@@ -72,6 +73,7 @@ const STACK_SCREENS: Record<string, React.ComponentType<{ params?: Record<string
   NoteEditor: NoteEditorScreen,
   RecordLecture: RecordLectureScreen,
   AfterClass: AfterClassScreen,
+  QuickCheck: QuickCheckScreen,
   Settings: SettingsScreen,
   AiKey: AiKeyScreen,
   Plan: CreditsScreen,
