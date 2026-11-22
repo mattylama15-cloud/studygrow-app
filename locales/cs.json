@@ -1,4 +1,5 @@
 {
   "NSCameraUsageDescription": "Sapiora používá fotoaparát, abys mohl(a) vyfotit sešit nebo učebnici a převést je na poznámky.",
-  "NSPhotoLibraryUsageDescription": "Sapiora potřebuje přístup k fotkám, aby z nich přečetla tvoje poznámky."
+  "NSPhotoLibraryUsageDescription": "Sapiora potřebuje přístup k fotkám, aby z nich přečetla tvoje poznámky.",
+  "NSMicrophoneUsageDescription": "Sapiora používá mikrofon, abys mohl(a) nahrát přednášku a převést ji na poznámky."
 }

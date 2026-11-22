@@ -290,6 +290,12 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
             </>)}
             <Button title={tr('file.option')} icon="document-text" variant="secondary" onPress={runFile} />
             <View style={{ height: 8 }} />
+            <Button title={tr('record.option')} icon="mic" variant="secondary" onPress={() => {
+              setPhotoChooserOpen(false);
+              if (!resolveKey(state.settings.apiKey)) { flash('err', tr('record.needKey')); return; }
+              nav.push('RecordLecture', { noteId: id });
+            }} />
+            <View style={{ height: 8 }} />
             <Button title={tr('common.cancel')} variant="ghost" onPress={() => setPhotoChooserOpen(false)} />
           </Pressable>
         </Pressable>

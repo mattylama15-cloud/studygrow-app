@@ -1,4 +1,5 @@
 {
   "NSCameraUsageDescription": "Sapiora nutzt die Kamera, damit du dein Heft oder Lehrbuch fotografieren und in Notizen umwandeln kannst.",
-  "NSPhotoLibraryUsageDescription": "Sapiora braucht Zugriff auf deine Fotos, um deine Notizen daraus zu lesen."
+  "NSPhotoLibraryUsageDescription": "Sapiora braucht Zugriff auf deine Fotos, um deine Notizen daraus zu lesen.",
+  "NSMicrophoneUsageDescription": "Sapiora nutzt das Mikrofon, damit du eine Vorlesung aufnehmen und in Notizen umwandeln kannst."
 }
