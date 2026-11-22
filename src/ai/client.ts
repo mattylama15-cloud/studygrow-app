@@ -6,7 +6,7 @@ import { provider } from './provider';
 import { ChatMessage } from '../types';
 
 export { AIError, setAiLang, getAiLang } from './provider';
-export type { GeneratedCard, GeneratedQuiz, PlanItem, CardIssue, ExplainStyle } from './provider';
+export type { GeneratedCard, GeneratedQuiz, PlanItem, CardIssue, ExplainStyle, LessonAnalysis } from './provider';
 
 export const DEFAULT_MODEL = provider.defaultModel;
 export const HAS_DEFAULT_KEY = provider.hasDefaultKey;
@@ -71,4 +71,8 @@ export function planStudySession(
   model: string
 ) {
   return provider.planStudySession(availableMinutes, goal, context, apiKey, model);
+}
+
+export function analyzeLesson(transcript: string, studentNotes: string, apiKey: string | null, model: string) {
+  return provider.analyzeLesson(transcript, studentNotes, apiKey, model);
 }

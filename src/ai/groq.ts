@@ -405,4 +405,31 @@ Texty "problem" a "fix" piš v jazyce podle instrukce níže.${langInstr()}${SAF
       .filter((x: any) => x && typeof x.index === 'number' && x.index >= 0 && x.index < cards.length && x.problem)
       .map((x: any) => ({ index: x.index, problem: String(x.problem), fix: x.fix ? String(x.fix) : null }));
   },
+
+  async analyzeLesson(transcript, studentNotes, apiKey, model) {
+    const hasNotes = studentNotes.trim().length > 0;
+    const system = `Jsi zkušený učitel a pomáháš studentovi po vyučovací hodině. Dostaneš PŘEPIS HODINY (co říkal učitel, může obsahovat chyby přepisu)${hasNotes ? ' a ZÁPIS STUDENTA (přepis jeho sešitu)' : ''}.
+Úkoly:
+1. "title": krátký název tématu hodiny (max 6 slov).
+2. "missing": ${hasNotes ? 'důležité věci, které učitel vysvětlil, ale ve ZÁPISU STUDENTA chybí. Jen věcný obsah (pojmy, definice, vzorce, data, souvislosti), ne organizační věci. Max 8 bodů. Každý bod: {"point": "co si má doplnit, jedna srozumitelná věta", "quote": "krátká doslovná citace z přepisu, max 12 slov"}.' : 'vrať prázdné pole [].'}
+3. "exam": místa, kde učitel naznačil, že to bude v testu nebo je to zvlášť důležité — výslovně ("tohle bude v písemce", "zapamatujte si", "důležité"), opakováním stejné věci, nebo diktováním definice. Max 6 bodů. Každý bod: {"point": "co se naučit, jedna věta", "why": "krátce proč, např. citace učitele nebo 'zopakováno 3×'"}. Nevymýšlej — když nic takového v přepisu není, vrať [].
+Vrať POUZE JSON objekt {"title": "...", "missing": [...], "exam": [...]}. Žádný Markdown.
+Texty "title", "point" a "why" piš v jazyce podle instrukce níže; "quote" ponech v jazyce přepisu.${langInstr()}${SAFETY_INSTR}`;
+    const user = `PŘEPIS HODINY:\n${transcript.slice(0, 30000)}${hasNotes ? `\n\nZÁPIS STUDENTA:\n${studentNotes.slice(0, 8000)}` : ''}`;
+    const raw = await callGroq(
+      [{ role: 'system', content: system }, { role: 'user', content: user }],
+      { apiKey, model, maxTokens: 2000, temperature: 0.2 }
+    );
+    const data = extractJson(raw) || {};
+    const str = (x: any) => (typeof x === 'string' ? stripMarkdown(x).trim() : '');
+    return {
+      title: str(data.title),
+      missing: (Array.isArray(data.missing) ? data.missing : [])
+        .map((m: any) => ({ point: str(m?.point), quote: str(m?.quote) }))
+        .filter((m: any) => m.point),
+      exam: (Array.isArray(data.exam) ? data.exam : [])
+        .map((m: any) => ({ point: str(m?.point), why: str(m?.why) }))
+        .filter((m: any) => m.point),
+    };
+  },
 };

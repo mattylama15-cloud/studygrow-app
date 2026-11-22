@@ -115,7 +115,8 @@ export function HomeScreen() {
         <ActionCard col={1} row={1} icon="document-text" title={t('action.notes.title')} subtitle={t('action.notes.sub', { n: state.notes.length })} onPress={() => nav.push('Notes')} />
         <ActionCard col={0} row={2} icon="calendar" title={t('action.calendar.title')} subtitle={nextExam ? t('action.calendar.subExam', { n: daysBetween(today, nextExam.dateISO) }) : t('action.calendar.sub')} onPress={() => nav.push('Calendar')} />
         <ActionCard col={1} row={2} ownColor="#D97706" icon="refresh-circle" title={t('action.coach.title')} subtitle={weakCount > 0 ? t('action.coach.sub', { n: weakCount }) : t('action.coach.subEmpty')} onPress={() => nav.push('Coach')} />
-        <ActionCard col={0} row={3} full icon="people" title={t('action.together.title')} subtitle={t('action.together.sub')} onPress={() => nav.push('StudyTogether')} />
+        <ActionCard col={0} row={3} icon="people" title={t('action.together.title')} subtitle={t('action.together.sub')} onPress={() => nav.push('StudyTogether')} />
+        <ActionCard col={1} row={3} icon="school" title={t('action.afterClass.title')} subtitle={t('action.afterClass.sub')} onPress={() => nav.push('AfterClass')} />
       </View>
 
     </ScreenScroll>

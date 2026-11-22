@@ -76,6 +76,12 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
       if (!uri) throw new Error('no-uri');
       const text = await transcribeAudio(uri, state.settings.apiKey);
       if (!text) { setErr(t('record.empty')); setPhase('idle'); return; }
+      // „Po hodině“ si přepis převezme sám (params.onTranscript), jinak jde do poznámky.
+      if (typeof params?.onTranscript === 'function') {
+        params.onTranscript(text, elapsed);
+        nav.pop();
+        return;
+      }
       const note = state.notes.find((n) => n.id === noteId);
       const body = note?.body?.trim() ? `${note.body}\n\n${text}` : text;
       updateNote(noteId, { body });
@@ -122,7 +128,7 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
 
         <View style={styles.hintCard}>
           <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
-          <Text style={styles.hint}>{t('record.hint')}</Text>
+          <Text style={styles.hint}>{t(typeof params?.onTranscript === 'function' ? 'afterClass.recordHint' : 'record.hint')}</Text>
         </View>
 
         {err && <Text style={styles.err}>{err}</Text>}

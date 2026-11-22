@@ -48,6 +48,13 @@ export type GeneratedQuiz = {
 
 export type PlanItem = { task: string; minutes: number };
 
+/** Rozbor hodiny: co chybí v zápisu a co nejspíš bude v testu. */
+export type LessonAnalysis = {
+  title: string;
+  missing: { point: string; quote: string }[];
+  exam: { point: string; why: string }[];
+};
+
 /** One problem found by the AI deck checker. */
 export type CardIssue = { index: number; problem: string; fix: string | null };
 
@@ -139,6 +146,17 @@ export interface AIProvider {
     apiKey: string | null,
     model: string
   ): Promise<CardIssue[]>;
+
+  /**
+   * Po hodině: porovná přepis hodiny se zápisem studenta (může být prázdný)
+   * a najde chybějící body a místa, kde učitel naznačil, že to bude v testu.
+   */
+  analyzeLesson(
+    transcript: string,
+    studentNotes: string,
+    apiKey: string | null,
+    model: string
+  ): Promise<LessonAnalysis>;
 
   /** Which features this provider can realistically handle (drives UI visibility). */
   readonly capabilities: AICapabilities;
