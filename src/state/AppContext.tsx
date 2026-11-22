@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useReducer, useRef } from 'react';
-import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Settings, Exam, Task, QuizMiss, ChatThread, Classroom, SharedDeck, SharedNote, SharedQuiz, RoomMessage, Lang, SavedQuiz } from '../types';
+import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Settings, Exam, Task, QuizMiss, ChatThread, Classroom, SharedDeck, SharedNote, SharedQuiz, RoomMessage, Lang, SavedQuiz, Notebook } from '../types';
 import { loadState, saveState } from '../storage';
 import { uid, todayKey, daysBetween } from '../utils';
 import { newCardSrs } from '../srs';
@@ -45,6 +45,7 @@ export function seed(): AppState {
     tasks: [],
     quizMisses: [],
     savedQuizzes: [],
+    notebooks: [],
     classrooms: [],
     stats: { ...defaultStats },
     settings: { ...defaultSettings },
@@ -122,6 +123,7 @@ function hydrateState(saved: Partial<AppState> | null): AppState {
     tasks: saved.tasks ?? [],
     quizMisses: saved.quizMisses ?? [],
     savedQuizzes: saved.savedQuizzes ?? [],
+    notebooks: saved.notebooks ?? [],
     classrooms: saved.classrooms ?? [],
     stats: { ...defaultStats, ...(saved.stats ?? {}) },
     // Only one AI model now (Compound) — always use it, ignore any old saved model id.
@@ -169,6 +171,12 @@ type Ctx = {
   // bulk import (append-merge of a backup bundle)
   importBundle: (updater: (s: AppState) => AppState) => void;
   // exams
+  addNotebook: (n: Omit<Notebook, 'id' | 'createdAt'>) => Notebook;
+  updateNotebook: (id: string, patch: Partial<Notebook>) => void;
+  deleteNotebook: (id: string) => void;
+  /** Přesune věc do sešitu (nebo ze sešitu ven, když notebookId = null). */
+  moveToNotebook: (kind: 'note' | 'deck' | 'quiz', id: string, notebookId: string | null) => void;
+
   addExam: (e: Omit<Exam, 'id' | 'createdAt'>) => Exam;
   updateExam: (id: string, patch: Partial<Exam>) => void;
   deleteExam: (id: string) => void;
@@ -397,6 +405,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }),
 
     importBundle: (updater) => set(updater),
+
+    addNotebook: (n) => {
+      const nb: Notebook = { ...n, id: uid('nb'), createdAt: Date.now() };
+      set((s) => ({ ...s, notebooks: [...s.notebooks, nb] }));
+      return nb;
+    },
+    updateNotebook: (id, patch) =>
+      set((s) => ({ ...s, notebooks: s.notebooks.map((n) => (n.id === id ? { ...n, ...patch } : n)) })),
+    // Smazání sešitu nic nemaže — věci z něj se jen vrátí mezi ostatní.
+    deleteNotebook: (id) =>
+      set((s) => {
+        const out = <T extends { notebookId?: string }>(x: T): T => (x.notebookId === id ? { ...x, notebookId: undefined } : x);
+        return { ...s, notebooks: s.notebooks.filter((n) => n.id !== id), notes: s.notes.map(out), decks: s.decks.map(out), savedQuizzes: s.savedQuizzes.map(out) };
+      }),
+    moveToNotebook: (kind, id, notebookId) =>
+      set((s) => {
+        const nb = notebookId ?? undefined;
+        if (kind === 'note') return { ...s, notes: s.notes.map((n) => (n.id === id ? { ...n, notebookId: nb, updatedAt: Date.now() } : n)) };
+        if (kind === 'deck') return { ...s, decks: s.decks.map((d) => (d.id === id ? { ...d, notebookId: nb } : d)) };
+        return { ...s, savedQuizzes: s.savedQuizzes.map((q) => (q.id === id ? { ...q, notebookId: nb } : q)) };
+      }),
 
     addExam: (e) => {
       const exam: Exam = { ...e, id: uid('exam'), createdAt: Date.now() };

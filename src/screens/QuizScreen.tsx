@@ -63,7 +63,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
           if (q.length === 0) throw new AIError(t('quiz.err.empty'));
           setQuestions(q);
           // Ulozime test hned po uspesnem vygenerovani, aby si ho uzivatel mohl zopakovat.
-          const saved = addSavedQuiz({ title, questions: q });
+          const saved = addSavedQuiz({ title, questions: q, notebookId: params?.notebookId });
           savedIdRef.current = saved.id;
         } catch (e: any) {
           setError(e instanceof AIError ? e.message : t('quiz.err.create'));

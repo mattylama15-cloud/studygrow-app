@@ -28,6 +28,12 @@ export function SavedQuizzesScreen() {
     return colors.dangerSoft;
   };
 
+  // Testy podle sešitů (v pořadí sešitů), na konci ty bez sešitu.
+  const groups = [
+    ...state.notebooks.map((nb) => ({ key: nb.id, title: nb.name, color: nb.color, items: state.savedQuizzes.filter((q) => q.notebookId === nb.id) })),
+    { key: 'none', title: t('nb.noNotebook'), color: '', items: state.savedQuizzes.filter((q) => !q.notebookId || !state.notebooks.some((nb) => nb.id === q.notebookId)) },
+  ].filter((g) => g.items.length > 0);
+
   return (
     <View style={{ flex: 1 }}>
       <StackHeader title={t('savedQuizzes.title')} onBack={nav.pop} />
@@ -37,7 +43,14 @@ export function SavedQuizzesScreen() {
             <EmptyState icon="help-circle-outline" title={t('savedQuizzes.emptyTitle')} subtitle={t('savedQuizzes.emptySub')} />
           </View>
         ) : (
-          state.savedQuizzes.map((q) => (
+          groups.map((g) => (
+            <View key={g.key} style={{ marginBottom: spacing.sm }}>
+              <View style={styles.groupHead}>
+                {g.color ? <View style={[styles.dot, { backgroundColor: g.color }]} /> : null}
+                <Text style={styles.groupTitle}>{g.title}</Text>
+                <Text style={styles.groupCount}>{g.items.length}</Text>
+              </View>
+              {g.items.map((q) => (
             <Card key={q.id} style={{ marginBottom: 10 }} onPress={() => nav.push('Quiz', { savedQuizId: q.id, title: q.title })}>
               <View style={styles.row}>
                 <View style={styles.iconWrap}>
@@ -59,6 +72,8 @@ export function SavedQuizzesScreen() {
                 </Pressable>
               </View>
             </Card>
+              ))}
+            </View>
           ))
         )}
       </ScreenScroll>
@@ -67,6 +82,10 @@ export function SavedQuizzesScreen() {
 }
 
 const styles = StyleSheet.create({
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm, marginBottom: spacing.sm },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  groupTitle: { flex: 1, fontSize: font.body, fontWeight: '700', color: colors.text },
+  groupCount: { fontSize: font.small, color: colors.textFaint, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconWrap: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: font.body, fontWeight: '700', color: colors.text },

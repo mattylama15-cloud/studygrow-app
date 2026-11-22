@@ -22,8 +22,18 @@ export type DeckSource = {
   addedAt: number;
 };
 
+/** Sešit: složka na poznámky, balíčky kartiček a testy jednoho předmětu. */
+export type Notebook = {
+  id: string;
+  name: string;
+  color: string;
+  icon: string;      // název ikony Ionicons
+  createdAt: number;
+};
+
 export type Deck = {
   id: string;
+  notebookId?: string;
   title: string;
   subject?: string;
   emoji: string;
@@ -35,6 +45,7 @@ export type Deck = {
 
 export type Note = {
   id: string;
+  notebookId?: string;
   title: string;
   body: string;
   updatedAt: number;
@@ -203,6 +214,7 @@ export type AppState = {
   tasks: Task[];
   quizMisses: QuizMiss[];
   savedQuizzes: SavedQuiz[];
+  notebooks: Notebook[];
   classrooms: Classroom[];
   stats: Stats;
   settings: Settings;
@@ -217,6 +229,7 @@ export type SavedQuizQuestion = {
 };
 export type SavedQuiz = {
   id: string;
+  notebookId?: string;
   title: string;
   subject?: string;
   questions: SavedQuizQuestion[];

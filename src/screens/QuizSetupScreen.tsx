@@ -15,7 +15,7 @@ type Source = { kind: 'text'; text: string } | { kind: 'note'; noteId: string } 
 
 const COUNT_PRESETS = [5, 10, 15, 20] as const;
 
-export function QuizSetupScreen() {
+export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const { state } = useApp();
   const nav = useNav();
   const { t: tr } = useT();
@@ -48,21 +48,21 @@ export function QuizSetupScreen() {
     const t = text.trim();
     if (t.length < 20) { flash('info', tr('quizSetup.needMoreText')); return; }
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-    nav.push('Quiz', { source: t, title: tr('quizSetup.fromTextTitle'), count: effectiveCount, focus: bulletsFocus() });
+    nav.push('Quiz', { notebookId: params?.notebookId, source: t, title: tr('quizSetup.fromTextTitle'), count: effectiveCount, focus: bulletsFocus() });
   };
 
   const runNote = (noteId: string) => {
     const note = state.notes.find((n) => n.id === noteId);
     if (!note || note.body.trim().length < 20) { flash('info', tr('quizSetup.noteTooShort')); return; }
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-    nav.push('Quiz', { source: note.body, title: note.title ? tr('quizSetup.namedTitle', { name: note.title }) : tr('quizSetup.fromNoteTitle'), count: effectiveCount, focus: bulletsFocus() });
+    nav.push('Quiz', { notebookId: params?.notebookId, source: note.body, title: note.title ? tr('quizSetup.namedTitle', { name: note.title }) : tr('quizSetup.fromNoteTitle'), count: effectiveCount, focus: bulletsFocus() });
   };
 
   const runDeck = (deckId: string) => {
     const cards = state.cards.filter((c) => c.deckId === deckId);
     if (cards.length < 4) { flash('info', tr('quizSetup.needFourCards')); return; }
     const deck = state.decks.find((d) => d.id === deckId);
-    nav.push('Quiz', { deckId, title: deck?.title || tr('quizSetup.fromDeckTitle') });
+    nav.push('Quiz', { notebookId: params?.notebookId, deckId, title: deck?.title || tr('quizSetup.fromDeckTitle') });
   };
 
   const [fileBusy, setFileBusy] = useState(false);

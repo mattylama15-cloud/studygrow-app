@@ -56,6 +56,7 @@ export function mergeFirst(remote: Partial<AppState>, local: AppState): AppState
     tasks: unionById(remote.tasks, local.tasks),
     quizMisses: unionById(remote.quizMisses, local.quizMisses),
     savedQuizzes: unionById(remote.savedQuizzes, local.savedQuizzes),
+    notebooks: unionById(remote.notebooks, local.notebooks),
     classrooms: unionById(remote.classrooms, local.classrooms),
     stats: {
       ...rs,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, radius, spacing } from '../theme';
@@ -6,9 +6,13 @@ import { Button, Card, ScreenScroll, StackHeader, EmptyState } from '../componen
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { useT } from '../i18n';
+import { NotebookTile, NewNotebookTile, NotebookModal } from '../components/NotebookUI';
 
 export function NotesScreen() {
-  const { state, addNote } = useApp();
+  const { state, addNote, addNotebook } = useApp();
+  const [nbOpen, setNbOpen] = useState(false);
+  const loose = state.notes.filter((n) => !n.notebookId);
+  const countIn = (id: string) => state.notes.filter((n) => n.notebookId === id).length + state.decks.filter((d) => d.notebookId === id).length + state.savedQuizzes.filter((q) => q.notebookId === id).length;
   const nav = useNav();
   const { t, lang } = useT();
 
@@ -29,7 +33,15 @@ export function NotesScreen() {
         </Pressable>
       } />
       <ScreenScroll contentStyle={{ paddingTop: 4 }}>
-        {state.notes.length === 0 ? (
+        <Text style={styles.section}>{t('nb.title')}</Text>
+        <View style={styles.grid}>
+          {state.notebooks.map((nb) => (
+            <NotebookTile key={nb.id} nb={nb} count={countIn(nb.id)} onPress={() => nav.push('Notebook', { notebookId: nb.id })} />
+          ))}
+          <NewNotebookTile onPress={() => setNbOpen(true)} />
+        </View>
+        {state.notebooks.length > 0 && loose.length > 0 && <Text style={styles.section}>{t('nb.otherNotes')}</Text>}
+        {loose.length === 0 && state.notes.length > 0 ? null : loose.length === 0 ? (
           <View style={{ paddingTop: 40, alignItems: 'center' }}>
             <EmptyState icon="document-text-outline" title={t('notes.empty')} subtitle={t('notes.emptySub')} />
             <View style={{ marginTop: 16, width: 200 }}>
@@ -38,7 +50,7 @@ export function NotesScreen() {
           </View>
         ) : (
           <>
-            {state.notes.map((n) => (
+            {loose.map((n) => (
               <Card key={n.id} style={{ marginBottom: 10 }} onPress={() => nav.push('NoteEditor', { noteId: n.id })}>
                 <Text style={styles.noteTitle} numberOfLines={1}>{n.title || t('note.untitled')}</Text>
                 <Text style={styles.noteBody} numberOfLines={2}>{n.body || t('notes.emptyNote')}</Text>
@@ -49,11 +61,18 @@ export function NotesScreen() {
           </>
         )}
       </ScreenScroll>
+      <NotebookModal visible={nbOpen} onClose={() => setNbOpen(false)} onSave={(n) => {
+        const nb = addNotebook(n);
+        setNbOpen(false);
+        nav.push('Notebook', { notebookId: nb.id });
+      }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  section: { fontSize: font.body, fontWeight: '700', color: colors.text, marginTop: spacing.md, marginBottom: spacing.sm },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: spacing.md },
   noteTitle: { fontSize: font.body, fontWeight: '800', color: colors.text },
   noteBody: { fontSize: font.small, color: colors.textMuted, marginTop: 4, lineHeight: 20 },
   noteDate: { fontSize: font.tiny, color: colors.textFaint, marginTop: 8 },

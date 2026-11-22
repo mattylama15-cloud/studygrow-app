@@ -122,7 +122,7 @@ export function DecksScreen() {
   );
 }
 
-function CreateDeckModal({ visible, onClose, onCreate }: {
+export function CreateDeckModal({ visible, onClose, onCreate }: {
   visible: boolean; onClose: () => void; onCreate: (d: { title: string; subject?: string; emoji: string; color: string }) => void;
 }) {
   const { t } = useT();
