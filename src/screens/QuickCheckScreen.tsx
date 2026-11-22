@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, radius, spacing, deckColors } from '../theme';
-import { StackHeader, Button, EmptyState } from '../components/ui';
+import { StackHeader, Button } from '../components/ui';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -19,6 +19,16 @@ const SECONDS = 5 * 60;
 const GUESSES = [20, 40, 60, 80, 100];
 
 type Phase = 'setup' | 'loading' | 'quiz' | 'result';
+type Kind = 'quiz' | 'note' | 'deck';
+
+const shuffle = <T,>(a: T[]): T[] => {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+};
+// 1 / 2–4 / 5+ (čeština); ostatní jazyky mají pro 2 a 5 stejný text
+const countKey = (base: string, n: number) => `${base}${n === 1 ? 1 : n >= 2 && n <= 4 ? 2 : 5}`;
+const MIN_DECK = 4;
 
 export function QuickCheckScreen() {
   const { state, addDeck, addCards, recordQuizMisses } = useApp();
@@ -29,7 +39,10 @@ export function QuickCheckScreen() {
     .filter((n) => (n.body || '').trim().length >= 20)
     .sort((a, b) => b.updatedAt - a.updatedAt);
 
-  const [noteId, setNoteId] = useState<string | null>(notes[0]?.id ?? null);
+  const quizzes = state.savedQuizzes.filter((q) => q.questions.length > 0);
+  const decks = state.decks.map((d) => ({ d, cards: state.cards.filter((c) => c.deckId === d.id) }));
+  const [sel, setSel] = useState<{ kind: Kind; id: string } | null>(null);
+  const [open, setOpen] = useState<Kind | null>(null);
   const [guess, setGuess] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>('setup');
   const [qs, setQs] = useState<GeneratedQuiz[]>([]);
@@ -41,7 +54,11 @@ export function QuickCheckScreen() {
   const [deckDone, setDeckDone] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const note = notes.find((n) => n.id === noteId);
+  const note = sel?.kind === 'note' ? notes.find((n) => n.id === sel.id) : undefined;
+  const label = !sel ? '' : sel.kind === 'quiz'
+    ? (quizzes.find((q) => q.id === sel.id)?.title || '')
+    : sel.kind === 'note' ? (note?.title?.trim() || t('note.untitled'))
+    : (decks.find((x) => x.d.id === sel.id)?.d.title || '');
 
   // Odpočet 5 minut — po vypršení se kontrola ukončí, nezodpovězené jsou špatně.
   useEffect(() => {
@@ -53,21 +70,42 @@ export function QuickCheckScreen() {
     if (phase === 'quiz' && left <= 0) finish(answers);
   }, [left]);
 
+  const begin = (q: GeneratedQuiz[]) => {
+    setQs(q.slice(0, QUESTIONS));
+    setAnswers([]);
+    setIdx(0);
+    setPicked(null);
+    setLeft(SECONDS);
+    setPhase('quiz');
+  };
+
   const start = async () => {
     setErr(null);
-    if (!note) return;
+    if (!sel) { setErr(t('quickCheck.pickSource')); return; }
     if (guess == null) { setErr(t('quickCheck.pickGuess')); return; }
+    if (sel.kind === 'quiz') {
+      const z = quizzes.find((x) => x.id === sel.id);
+      if (!z) return;
+      begin(shuffle(z.questions).map((x) => ({ question: x.question, options: x.options, answerIndex: x.answerIndex, explanation: x.explanation || '' })));
+      return;
+    }
+    if (sel.kind === 'deck') {
+      const cards = decks.find((x) => x.d.id === sel.id)?.cards || [];
+      // Otázka = přední strana, možnosti = správná zadní strana + 3 zadní strany jiných kartiček.
+      begin(shuffle(cards).slice(0, QUESTIONS).map((c) => {
+        const others = shuffle(Array.from(new Set(cards.filter((o) => o.id !== c.id && o.back !== c.back).map((o) => o.back)))).slice(0, 3);
+        const opts = shuffle([c.back, ...others]);
+        return { question: c.front, options: opts, answerIndex: opts.indexOf(c.back), explanation: '' };
+      }));
+      return;
+    }
+    if (!note) return;
     if (!resolveKey(state.settings.apiKey)) { setErr(t('ai.needKey')); return; }
     setPhase('loading');
     try {
       const q = await generateQuiz(note.body, QUESTIONS, state.settings.apiKey, state.settings.model);
       if (!q.length) throw new AIError(t('afterClass.err'));
-      setQs(q.slice(0, QUESTIONS));
-      setAnswers([]);
-      setIdx(0);
-      setPicked(null);
-      setLeft(SECONDS);
-      setPhase('quiz');
+      begin(q);
     } catch (e) {
       setErr(e instanceof AIError ? e.message : t('afterClass.err'));
       setPhase('setup');
@@ -82,7 +120,7 @@ export function QuickCheckScreen() {
       .map((q, i) => ({ q, a: all[i] }))
       .filter(({ q, a }) => a !== q.answerIndex)
       .map(({ q }) => ({ question: q.question, correctAnswer: q.options[q.answerIndex] }));
-    if (misses.length) recordQuizMisses(misses.map((m) => ({ ...m, source: note?.title || t('quickCheck.title') })));
+    if (misses.length) recordQuizMisses(misses.map((m) => ({ ...m, source: label || t('quickCheck.title') })));
   };
 
   const choose = (i: number) => {
@@ -102,7 +140,7 @@ export function QuickCheckScreen() {
     const wrong = qs.filter((q, i) => answers[i] !== q.answerIndex);
     if (!wrong.length) return;
     const deck = addDeck({
-      title: `${note?.title || t('quickCheck.title')} — ${t('quickCheck.deckSuffix')}`,
+      title: `${label || t('quickCheck.title')} — ${t('quickCheck.deckSuffix')}`,
       subject: t('notes.title'), emoji: '🎯',
       color: deckColors[Math.floor(Math.random() * deckColors.length)],
     });
@@ -111,15 +149,6 @@ export function QuickCheckScreen() {
   };
 
   const mm = `${Math.floor(Math.max(left, 0) / 60)}:${String(Math.max(left, 0) % 60).padStart(2, '0')}`;
-
-  if (notes.length === 0) {
-    return (
-      <View style={{ flex: 1 }}>
-        <StackHeader title={t('quickCheck.title')} onBack={nav.pop} />
-        <EmptyState icon="document-text-outline" title={t('quickCheck.noNotes')} subtitle={t('quickCheck.noNotesSub')} />
-      </View>
-    );
-  }
 
   if (phase === 'quiz' && qs[idx]) {
     const q = qs[idx];
@@ -146,8 +175,6 @@ export function QuickCheckScreen() {
               </Pressable>
             );
           })}
-          <View style={{ flex: 1 }} />
-          <Text style={[styles.muted, { textAlign: 'center' }]}>{t('quickCheck.timeHint')}</Text>
         </View>
       </View>
     );
@@ -161,7 +188,7 @@ export function QuickCheckScreen() {
     const wrong = qs.map((q, i) => ({ q, a: answers[i] })).filter(({ q, a }) => a !== q.answerIndex);
     return (
       <View style={{ flex: 1 }}>
-        <StackHeader title={note?.title || t('quickCheck.title')} onBack={nav.pop} />
+        <StackHeader title={label || t('quickCheck.title')} onBack={nav.pop} />
         <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
           <View style={styles.compare}>
             <View style={{ alignItems: 'center' }}><Text style={styles.muted}>{t('quickCheck.yourGuess')}</Text><Text style={styles.big}>{guess} %</Text></View>
@@ -187,22 +214,53 @@ export function QuickCheckScreen() {
     );
   }
 
+  const pick = (kind: Kind, id: string) => { setSel({ kind, id }); setOpen(null); setErr(null); };
+
+  const section = (kind: Kind, icon: keyof typeof Ionicons.glyphMap, title: string, count: number, empty: string, rows: React.ReactNode) => {
+    const isOpen = open === kind;
+    const chosen = sel?.kind === kind;
+    return (
+      <View style={[styles.sec, chosen && styles.secOn]}>
+        <Pressable onPress={() => setOpen(isOpen ? null : kind)} style={styles.secHead} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}>
+          <View style={styles.secIcon}><Ionicons name={icon} size={18} color={colors.primary} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.secTitle}>{title}</Text>
+            {chosen && !isOpen && <Text style={styles.secPicked} numberOfLines={1}>{label}</Text>}
+          </View>
+          <Text style={styles.secCount}>{count}</Text>
+          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
+        </Pressable>
+        {isOpen && (count === 0 ? <Text style={styles.secEmpty}>{empty}</Text> : rows)}
+      </View>
+    );
+  };
+
+  const row = (kind: Kind, id: string, title: string, meta: string, disabled = false) => {
+    const on = sel?.kind === kind && sel.id === id;
+    return (
+      <Pressable key={id} disabled={disabled} onPress={() => pick(kind, id)} style={[styles.item, disabled && { opacity: 0.4 }]}
+        accessibilityRole="radio" accessibilityState={{ checked: on, disabled }}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.itemTitle} numberOfLines={1}>{title}</Text>
+          <Text style={styles.itemMeta}>{meta}</Text>
+        </View>
+        {on && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
+      </Pressable>
+    );
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <StackHeader title={t('quickCheck.title')} onBack={nav.pop} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
-        <Text style={styles.section}>{t('quickCheck.whichNote')}</Text>
-        {notes.slice(0, 8).map((n) => (
-          <Pressable key={n.id} onPress={() => setNoteId(n.id)} style={[styles.noteRow, n.id === noteId && styles.noteRowOn]} accessibilityRole="radio" accessibilityState={{ checked: n.id === noteId }}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.noteTitle} numberOfLines={1}>{n.title?.trim() || t('note.untitled')}</Text>
-              <Text style={styles.muted}>{relativeDay(new Date(n.updatedAt).toISOString().slice(0, 10), lang)}</Text>
-            </View>
-            {n.id === noteId && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
-          </Pressable>
-        ))}
-        <Text style={[styles.section, { marginTop: spacing.md }]}>{t('quickCheck.guessTitle')}</Text>
-        <Text style={styles.muted}>{t('quickCheck.guessSub')}</Text>
+        {section('quiz', 'checkbox-outline', t('quickCheck.tests'), quizzes.length, t('quickCheck.emptyTests'),
+          quizzes.map((q) => row('quiz', q.id, q.title || t('note.untitled'), t(countKey('quickCheck.nQuestions', q.questions.length), { n: q.questions.length }))))}
+        {section('note', 'document-text-outline', t('quickCheck.notes'), notes.length, t('quickCheck.emptyNotes'),
+          notes.map((n) => row('note', n.id, n.title?.trim() || t('note.untitled'), relativeDay(new Date(n.updatedAt).toISOString().slice(0, 10), lang))))}
+        {section('deck', 'albums-outline', t('quickCheck.decks'), decks.length, t('quickCheck.emptyDecks'),
+          decks.map(({ d, cards }) => row('deck', d.id, d.title, cards.length < MIN_DECK ? t('quickCheck.tooFew', { n: MIN_DECK }) : t(countKey('quickCheck.nCards', cards.length), { n: cards.length }), cards.length < MIN_DECK)))}
+
+        <Text style={[styles.section, { marginTop: spacing.lg }]}>{t('quickCheck.guessTitle')}</Text>
         <View style={styles.guessRow}>
           {GUESSES.map((g) => (
             <Pressable key={g} onPress={() => setGuess(g)} style={[styles.guess, guess === g && styles.guessOn]} accessibilityRole="radio" accessibilityState={{ checked: guess === g }}>
@@ -211,7 +269,7 @@ export function QuickCheckScreen() {
           ))}
         </View>
         {err && <Text style={styles.err}>{err}</Text>}
-        <Button title={t('quickCheck.start')} icon="flash" onPress={start} style={{ marginTop: spacing.md }} />
+        <Button title={t('quickCheck.start')} icon="flash" onPress={start} style={{ marginTop: spacing.lg }} />
       </ScrollView>
       <LoadingOverlay visible={phase === 'loading'} title={t('quickCheck.loading')} subtitle={t('quickCheck.loadingSub')} icon="flash" />
     </View>
@@ -219,12 +277,20 @@ export function QuickCheckScreen() {
 }
 
 const styles = StyleSheet.create({
+  sec: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden' },
+  secOn: { borderColor: colors.primary },
+  secHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.md },
+  secIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.iconTint, alignItems: 'center', justifyContent: 'center' },
+  secTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  secPicked: { fontSize: font.small, color: colors.primary, marginTop: 2 },
+  secCount: { fontSize: font.small, color: colors.textFaint, fontWeight: '600' },
+  secEmpty: { fontSize: font.small, color: colors.textMuted, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  itemTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },
+  itemMeta: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
   body: { flex: 1, padding: spacing.lg, gap: spacing.sm },
   muted: { fontSize: font.small, color: colors.textMuted },
   section: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
-  noteRowOn: { borderColor: colors.primary },
-  noteTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },
   guessRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
   guess: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   guessOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
