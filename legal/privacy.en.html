@@ -23,7 +23,7 @@
 <body>
 
 <h1>Privacy Policy</h1>
-<p class="muted">Last updated: 21 October 2026</p>
+<p class="muted">Last updated: 22 November 2026</p>
 
 <p>This policy describes how the <strong>Sapiora</strong> app ("the app") collects, uses and protects user data. The app is intended for students aged 16 and up.</p>
 
@@ -36,6 +36,7 @@
   <li><strong>Consent record</strong> — when you register, we store with your account that you confirmed you are 16+ and agreed to the Terms and this Policy (date and language), so we can prove it.</li>
   <li><strong>Content you create</strong> — flashcards, notes, study plan, quizzes, stats, settings and conversations with the AI. Stored on your device and also as a backup linked to your account in Supabase, so it is restored after reinstalling the app or on another device. Photos attached in the AI chat are not included in the backup and stay only on your device.</li>
   <li><strong>Content for AI processing</strong> — text or photo you send to the AI (tutor, cards, quiz, summary, reading text from a photo). It is sent for processing to Anthropic (USA), the company that runs the Claude model. Anthropic does not use this data to train its models and automatically deletes it from its servers within 30 days. It may keep it longer (up to 2 years) only if the content violates its usage policy or if the law requires it. Transfers of data to the USA are protected by the EU Standard Contractual Clauses.</li>
+  <li><strong>Lecture recordings</strong> — when you start a recording in a note, the app uses the microphone. When you stop, the audio is sent to Groq (USA), which turns it into text, and the text is added to your note. The audio recording itself is not stored in the backup; only the resulting text is saved. How Groq handles recordings is described in <a href="https://groq.com/privacy" target="_blank">Groq's privacy policy</a>.</li>
   <li><strong>Shared room activity</strong> — room code, member list, chat messages, shared decks and notes. Stored in Supabase so all room members can see them. If you report something or block someone, we store the report (who, what, why and a copy of the reported content) and your block list. Reports are used only for moderation and are deleted no later than 1 year after they are resolved.</li>
 </ul>
 
@@ -52,6 +53,7 @@
   <li>Advertising or analytics identifiers (no Google Analytics, no Facebook Pixel).</li>
   <li>Location data.</li>
   <li>Contacts, photos, or files unless you choose to send them.</li>
+  <li>Audio from the microphone unless you start a lecture recording yourself.</li>
   <li>Health or financial data.</li>
 </ul>
 
@@ -60,6 +62,7 @@
   <li><strong>Locally in your browser or phone</strong> (localStorage / AsyncStorage) — all your content, so the app works offline.</li>
   <li><strong>Supabase</strong> — accounts, the backup of your content and shared rooms. Servers for this project are in the EU (Frankfurt).</li>
   <li><strong>Anthropic</strong> — AI processing (USA). AI inputs and responses are deleted within 30 days, see above.</li>
+  <li><strong>Groq</strong> — turning lecture recordings into text (USA).</li>
 </ul>
 
 <h2>How long we keep the data</h2>
@@ -88,6 +91,7 @@
 <ul>
   <li><a href="https://supabase.com/privacy" target="_blank">Supabase</a> — accounts, database.</li>
   <li><a href="https://www.anthropic.com/legal/privacy" target="_blank">Anthropic</a> — processing text and photos with AI (the Claude model).</li>
+  <li><a href="https://groq.com/privacy" target="_blank">Groq</a> — turning audio recordings of lectures into text.</li>
   <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank">GitHub Pages</a> — hosting the web version (USA). When the website loads, it processes technical data such as your IP address.</li>
 </ul>
 <p>We never sell or share data for advertising.</p>
