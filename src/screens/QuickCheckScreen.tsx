@@ -52,6 +52,7 @@ export function QuickCheckScreen() {
   const [left, setLeft] = useState(SECONDS);
   const [err, setErr] = useState<string | null>(null);
   const [deckDone, setDeckDone] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const note = sel?.kind === 'note' ? notes.find((n) => n.id === sel.id) : undefined;
@@ -183,32 +184,56 @@ export function QuickCheckScreen() {
   if (phase === 'result') {
     const correct = qs.filter((q, i) => answers[i] === q.answerIndex).length;
     const real = Math.round((correct / Math.max(qs.length, 1)) * 100);
-    const diff = (guess ?? 0) - real;
+    const g = guess ?? 0;
+    const diff = g - real;
     const verdict = diff >= 20 ? 'over' : diff <= -20 ? 'under' : 'match';
-    const wrong = qs.map((q, i) => ({ q, a: answers[i] })).filter(({ q, a }) => a !== q.answerIndex);
+    const tone = verdict === 'over' ? colors.amber : colors.primary;
+    const wrong = qs.filter((q, i) => answers[i] !== q.answerIndex);
+    const shown = showAll ? wrong : wrong.slice(0, 3);
     return (
       <View style={{ flex: 1 }}>
-        <StackHeader title={label || t('quickCheck.title')} onBack={nav.pop} />
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>
-          <View style={styles.compare}>
-            <View style={{ alignItems: 'center' }}><Text style={styles.muted}>{t('quickCheck.yourGuess')}</Text><Text style={styles.big}>{guess} %</Text></View>
-            <View style={{ alignItems: 'center' }}><Text style={styles.muted}>{t('quickCheck.reality')}</Text><Text style={[styles.big, { color: verdict === 'over' ? colors.amber : colors.primary }]}>{real} %</Text></View>
+        <StackHeader title={t('quickCheck.resultTitle')} onBack={nav.pop} />
+        <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
+          <Text style={styles.resultNum}>{real} %</Text>
+          <Text style={styles.resultSub}>{t('quickCheck.correctOf', { n: correct, total: qs.length })}</Text>
+
+          {/* Jeden pruh: výplň = skutečnost, svislá značka = odhad */}
+          <View style={styles.barWrap}>
+            <Text style={[styles.markLbl, { left: `${g}%` }]}>{t('quickCheck.guessMark', { n: g })}</Text>
+            <View style={styles.bar}><View style={[styles.barFill, { width: `${real}%`, backgroundColor: tone }]} /></View>
+            <View style={[styles.mark, { left: `${g}%` }]} />
           </View>
-          <View style={[styles.verdict, verdict === 'over' && { borderColor: colors.amber }]}>
-            <Ionicons name={verdict === 'over' ? 'alert-circle' : verdict === 'under' ? 'trending-up' : 'checkmark-circle'} size={20} color={verdict === 'over' ? colors.amber : colors.primary} />
-            <Text style={styles.verdictText}>{t(`quickCheck.verdict.${verdict}`)}</Text>
-          </View>
-          {wrong.length > 0 && <Text style={styles.section}>{t('quickCheck.review')}</Text>}
-          {wrong.map(({ q }, i) => (
-            <View key={i} style={styles.miss}>
-              <Text style={styles.missQ}>{q.question}</Text>
-              <Text style={styles.missA}>{q.options[q.answerIndex]}</Text>
-            </View>
-          ))}
+          <Text style={[styles.verdictLine, { color: tone }]}>{t(`quickCheck.verdict.${verdict}`, { n: Math.abs(diff) })}</Text>
+
+          {wrong.length > 0 && (
+            <>
+              <View style={styles.listHead}>
+                <Text style={styles.section}>{t('quickCheck.review')}</Text>
+                <Text style={styles.muted}>{wrong.length}</Text>
+              </View>
+              <View style={styles.list}>
+                {shown.map((q, i) => (
+                  <View key={i} style={[styles.li, i === shown.length - 1 && { borderBottomWidth: 0 }]}>
+                    <Text style={styles.liQ}>{q.question}</Text>
+                    <Text style={styles.liA}>{q.options[q.answerIndex]}</Text>
+                  </View>
+                ))}
+              </View>
+              {wrong.length > 3 && !showAll && (
+                <Pressable onPress={() => setShowAll(true)} hitSlop={8} style={{ alignSelf: 'center', marginTop: spacing.sm }}>
+                  <Text style={styles.more}>{t('quickCheck.showMore', { n: wrong.length - 3 })}</Text>
+                </Pressable>
+              )}
+            </>
+          )}
+
+          <View style={{ height: spacing.xl }} />
           {wrong.length > 0 && (deckDone
-            ? <Text style={[styles.muted, { textAlign: 'center' }]}>{t('quickCheck.deckDone')}</Text>
-            : <Button title={t('quickCheck.makeDeck')} icon="albums" onPress={makeDeck} />)}
-          <Button title={t('quickCheck.done')} variant="secondary" onPress={nav.pop} />
+            ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: spacing.md }]}>{t('quickCheck.deckDone')}</Text>
+            : <Button title={t('quickCheck.makeDeck', { n: wrong.length })} icon="albums" onPress={makeDeck} />)}
+          <Pressable onPress={nav.pop} style={styles.doneBtn} accessibilityRole="button">
+            <Text style={styles.doneText}>{t('quickCheck.done')}</Text>
+          </Pressable>
         </ScrollView>
       </View>
     );
@@ -277,6 +302,22 @@ export function QuickCheckScreen() {
 }
 
 const styles = StyleSheet.create({
+  resultNum: { fontSize: 44, fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: spacing.md },
+  resultSub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
+  barWrap: { height: 40, marginTop: spacing.lg, marginHorizontal: spacing.sm, justifyContent: 'flex-end' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: colors.bgAlt, overflow: 'hidden', marginBottom: 6 },
+  barFill: { height: 8, borderRadius: 4 },
+  mark: { position: 'absolute', bottom: 0, width: 2, height: 20, marginLeft: -1, backgroundColor: colors.text },
+  markLbl: { position: 'absolute', top: 0, width: 90, marginLeft: -45, textAlign: 'center', fontSize: font.tiny, color: colors.textMuted },
+  verdictLine: { fontSize: font.small, fontWeight: '600', textAlign: 'center', marginTop: spacing.sm },
+  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xl, marginBottom: spacing.sm },
+  list: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden' },
+  li: { paddingVertical: 12, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  liQ: { fontSize: font.small, color: colors.textMuted, lineHeight: 19 },
+  liA: { fontSize: font.body, fontWeight: '600', color: colors.text, marginTop: 3 },
+  more: { fontSize: font.small, fontWeight: '600', color: colors.primary },
+  doneBtn: { alignItems: 'center', paddingVertical: 14 },
+  doneText: { fontSize: font.body, fontWeight: '600', color: colors.text },
   sec: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden' },
   secOn: { borderColor: colors.primary },
   secHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.md },
@@ -306,11 +347,4 @@ const styles = StyleSheet.create({
   optOk: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   optBad: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
   optText: { flex: 1, fontSize: font.body, color: colors.text },
-  compare: { flexDirection: 'row', justifyContent: 'space-around', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.lg },
-  big: { fontSize: 32, fontWeight: '700', color: colors.text, marginTop: 4 },
-  verdict: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
-  verdictText: { flex: 1, fontSize: font.small, color: colors.text, lineHeight: 20 },
-  miss: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
-  missQ: { fontSize: font.small, color: colors.textMuted },
-  missA: { fontSize: font.body, fontWeight: '600', color: colors.text, marginTop: 4 },
 });
