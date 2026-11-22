@@ -34,7 +34,8 @@
         {
           "microphonePermission": "Sapiora uses the microphone so you can record a lecture and turn it into notes."
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "ios": {
       "supportsTablet": true,
