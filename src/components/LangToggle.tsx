@@ -18,7 +18,7 @@ const MENU_W = 60; // šířka rozbaleného panelu
 
 // Vlajky kreslené jako SVG — emoji se nedá roztáhnout přes celé kolečko
 // a na každé platformě vypadá jinak.
-function Flag({ lang, size }: { lang: Lang; size: number }) {
+export function Flag({ lang, size }: { lang: Lang; size: number }) {
   const id = `clip-${lang}-${size}`;
   return (
     <Svg width={size} height={size} viewBox="0 0 60 60">

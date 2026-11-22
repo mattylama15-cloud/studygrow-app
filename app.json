@@ -1,43 +1,75 @@
 {
   "expo": {
-    "name": "StudyGrow",
-    "slug": "StudyGrow",
+    "name": "Sapiora",
+    "slug": "Sapiora",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "plugins": [
       [
         "expo-image-picker",
         {
-          "photosPermission": "StudyGrow potřebuje přístup k fotkám, aby z nich přečetl tvé poznámky.",
-          "cameraPermission": "StudyGrow potřebuje fotoaparát, abys mohl vyfotit sešit a převést ho na poznámky."
+          "photosPermission": "Sapiora needs access to your photos to read your notes from them.",
+          "cameraPermission": "Sapiora uses the camera so you can photograph your notebook or textbook and turn it into notes.",
+          "microphonePermission": false
         }
       ],
-      "expo-video"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#FBFBF9",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0B0B0F"
+          }
+        }
+      ],
+      "expo-font"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.sapiora.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
+      "package": "com.sapiora.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#15803D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "StudyGrow",
-      "shortName": "StudyGrow",
-      "themeColor": "#16A34A",
-      "backgroundColor": "#F4F7F5",
-      "display": "standalone"
+      "name": "Sapiora",
+      "shortName": "Sapiora",
+      "themeColor": "#15803D",
+      "backgroundColor": "#FBFBF9",
+      "display": "standalone",
+      "orientation": "portrait"
     },
     "experiments": {
-      "baseUrl": "/studygrow-app"
+      "baseUrl": "/studygrow"
+    },
+    "locales": {
+      "cs": "./locales/cs.json",
+      "en": "./locales/en.json",
+      "de": "./locales/de.json",
+      "es": "./locales/es.json"
     }
   }
 }

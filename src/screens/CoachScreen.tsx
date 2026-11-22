@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, radius, spacing } from '../theme';
 import { Card, EmptyState, Pill, ScreenScroll, StackHeader, Button, SectionHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -41,7 +41,7 @@ export function CoachScreen() {
       <StackHeader title={t('coach.screenTitle')} onBack={nav.pop} />
       <ScreenScroll>
         <View style={styles.hero}>
-          <View style={styles.heroIcon}><Ionicons name="bulb" size={28} color={colors.primary} /></View>
+          <View style={styles.heroIcon}><Ionicons name="bulb-outline" size={30} color={colors.textFaint} /></View>
           <Text style={styles.heroTitle}>{t('coach.heroTitle')}</Text>
           <Text style={styles.heroSub}>
             {totalCards === 0 && misses.length === 0
@@ -133,10 +133,10 @@ export function CoachScreen() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', paddingVertical: spacing.lg, gap: 6, marginBottom: spacing.md },
-  heroIcon: { width: 64, height: 64, borderRadius: 9999, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  heroTitle: { fontSize: font.h2, fontWeight: '800', color: colors.text },
-  heroSub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', paddingHorizontal: spacing.lg, lineHeight: 20 },
+  hero: { alignItems: 'center', paddingVertical: spacing.lg, gap: 8, marginBottom: spacing.md },
+  heroIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 4, opacity: 0.7 },
+  heroTitle: { fontSize: 16, fontWeight: '600', color: colors.text },
+  heroSub: { fontSize: 13, color: colors.textMuted, textAlign: 'center', paddingHorizontal: spacing.lg, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   emoji: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   deckTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },

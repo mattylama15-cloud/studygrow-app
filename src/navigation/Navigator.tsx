@@ -1,7 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, BackHandler, Platform, Modal } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, StyleSheet, BackHandler, Platform, Modal, Animated, Easing, Dimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { colors, radius, shadow, font, spacing } from '../theme';
 
@@ -18,12 +18,15 @@ import { NotesScreen } from '../screens/NotesScreen';
 import { NoteEditorScreen } from '../screens/NoteEditorScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { AiKeyScreen } from '../screens/AiKeyScreen';
+import { CreditsScreen } from '../screens/CreditsScreen';
+import { ChangePlanScreen } from '../screens/ChangePlanScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { CoachScreen } from '../screens/CoachScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
 import { QuizSetupScreen } from '../screens/QuizSetupScreen';
 import { StudyTogetherScreen } from '../screens/StudyTogetherScreen';
 import { ClassroomScreen } from '../screens/ClassroomScreen';
+import { SavedQuizzesScreen } from '../screens/SavedQuizzesScreen';
 import { useT } from '../i18n';
 
 export type TabName = 'Home' | 'Focus' | 'Decks' | 'Tutor' | 'Profile';
@@ -67,11 +70,14 @@ const STACK_SCREENS: Record<string, React.ComponentType<{ params?: Record<string
   NoteEditor: NoteEditorScreen,
   Settings: SettingsScreen,
   AiKey: AiKeyScreen,
+  Plan: CreditsScreen,
+  PlanPick: ChangePlanScreen,
   Coach: CoachScreen,
   Calendar: CalendarScreen,
   QuizSetup: QuizSetupScreen,
   StudyTogether: StudyTogetherScreen,
   Classroom: ClassroomScreen,
+  SavedQuizzes: SavedQuizzesScreen,
 };
 
 export function Navigator() {
@@ -113,22 +119,27 @@ export function Navigator() {
   const top = stack[stack.length - 1];
   const StackComp = top ? STACK_SCREENS[top.name] : null;
 
+
   return (
     <Ctx.Provider value={value}>
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        {/* base tab screen */}
+        {/* base tab screen — fade po zmene tabu, swipe mezi taby kdyz nejsme v podstrance */}
         <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-          <TabComp />
+          <FadeSwap swapKey={tab}>
+            <TabComp />
+          </FadeSwap>
         </SafeAreaView>
 
         {/* tab bar (hidden while a modal/stack screen is open) */}
         {!top && <TabBar tab={tab} onSelect={setTab} onMore={() => setMenuOpen(true)} />}
 
-        {/* stack overlay */}
+        {/* stack overlay — fade pri push/pop + swipe zpet zleva */}
         {StackComp && (
           <View style={StyleSheet.absoluteFill}>
             <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-              <StackComp params={top!.params} />
+              <FadeSwap swapKey={`${stack.length}:${top!.name}`}>
+                <StackComp params={top!.params} />
+              </FadeSwap>
             </SafeAreaView>
           </View>
         )}
@@ -202,3 +213,25 @@ const styles = StyleSheet.create({
   tabIconActive: { backgroundColor: colors.primarySoft },
   tabLabel: { fontSize: 11, fontWeight: '700' },
 });
+
+// FadeSwap: kdykoli se `swapKey` zmeni, obsah se plynule zesvetli z 0.6 na 1.
+// Rychle a nenapadne — cely projekt tim ziska plynule prechody mezi obrazovkami.
+function FadeSwap({ swapKey, children }: { swapKey: string | number; children: React.ReactNode }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    opacity.setValue(0.4);
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [swapKey]);
+  return (
+    <Animated.View style={{ flex: 1, opacity }} key={swapKey}>
+      {children}
+    </Animated.View>
+  );
+}

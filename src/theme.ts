@@ -72,7 +72,7 @@ function readSavedMode(): 'light' | 'dark' {
       return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
   } catch {}
-  return 'dark';
+  return 'light';
 }
 
 export const isDark = readSavedMode() === 'dark';
@@ -105,6 +105,9 @@ export const colors = {
   primary: P,
   primaryDark: shade(P, -0.22),
   primarySoft: soft(P),
+  // Sytější podklad pro ikonové čtverečky na domovské stránce (víc barvy než
+  // primarySoft, aby seděly s návrhem) — ve tmě tmavší sytý, ve světle jemný.
+  iconTint: isDark ? shade(P, -0.62) : shade(P, 0.8),
 
   accent: P,            // accent follows the chosen color (more cohesive coloring)
   accentSoft: soft(P),
@@ -114,6 +117,8 @@ export const colors = {
   amberSoft: isDark ? '#3A2E12' : '#FEF3C7',
   blue: '#2563EB',
   blueSoft: isDark ? '#15233F' : '#DBEAFE',
+  violet: '#8B5CF6',
+  violetSoft: isDark ? '#2A2140' : '#EDE9FE',
 
   text: N.text,
   textMuted: N.textMuted,
@@ -122,8 +127,9 @@ export const colors = {
 
   border: N.border,
   borderStrong: N.borderStrong,
-  // Subtle gold/silver hairline for card & button borders in dark mode (premium look).
-  accentLine: isDark ? shade(P, -0.42) : '#E2E8F0',
+  // Neutrální jemná linka pro okraje karet a tlačítek — stejná jako `border`,
+  // aby okraje nikde nezbarvovaly do akcentu (jednotný civilní vzhled).
+  accentLine: N.border,
   success: P,
   danger: '#EF4444',
   dangerSoft: isDark ? '#3A1A1A' : '#FEE2E2',
@@ -160,8 +166,8 @@ export const gradients = {
 // vlastní barvě — jinak by tmavé barvy (fialová, indigo, břidlicová) působily
 // ploše, protože stejný posun je u nich opticky menší než u světlé zelené.
 
-const GRID_LIGHT = 0.30;   // nejsvětlejší roh
-const GRID_DARK = -0.24;   // nejtmavší roh
+const GRID_LIGHT = 0.06;   // nejsvětlejší roh
+const GRID_DARK = -0.36;   // nejtmavší roh
 const GRID_REF = '#15803D';
 export const GRID_COLS = 2;
 export const GRID_ROWS = 4;

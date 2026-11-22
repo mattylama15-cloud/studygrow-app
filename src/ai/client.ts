@@ -37,8 +37,8 @@ export function generateFlashcards(source: string, count: number, apiKey: string
   return provider.generateFlashcards(source, count, apiKey, model, focus);
 }
 
-export function generateQuiz(source: string, count: number, apiKey: string | null, model: string) {
-  return provider.generateQuiz(source, count, apiKey, model);
+export function generateQuiz(source: string, count: number, apiKey: string | null, model: string, focus?: string) {
+  return provider.generateQuiz(source, count, apiKey, model, focus);
 }
 
 export function summarizeToNotes(source: string, apiKey: string | null, model: string) {

@@ -99,3 +99,17 @@ export function levelFromXp(xp: number): { level: number; intoLevel: number; nee
   }
   return { level, intoLevel: remaining, needed: need, progress: need ? remaining / need : 0 };
 }
+
+// URL na hostovanou Privacy Policy / Terms podle jazyka.
+// cs -> privacy.html, en -> privacy.en.html, de -> privacy.de.html, es -> privacy.es.html
+export function legalUrl(page: 'privacy' | 'terms' | 'licenses', lang: Lang): string {
+  // Na lokálním vývojovém serveru stránky s podmínkami nejsou (kopírují se až
+  // při nasazení), proto se tam i v nativní appce bere živá verze z webu.
+  const LIVE = 'https://mattylama15-cloud.github.io/studygrow';
+  const origin = typeof window !== 'undefined' ? window.location?.origin : undefined;
+  const base = origin && !/localhost|127.0.0.1/.test(origin) ? origin + '/studygrow' : LIVE;
+  const suffix = lang === 'cs' ? '' : `.${lang}`;
+  // ?v=… obchází cache prohlížeče (GitHub Pages ji drží 10 min), ať je vidět vždy aktuální znění.
+  return `${base}/${page}${suffix}.html?v=${Date.now()}`;
+}
+

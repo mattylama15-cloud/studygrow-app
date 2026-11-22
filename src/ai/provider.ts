@@ -98,7 +98,8 @@ export interface AIProvider {
     source: string,
     count: number,
     apiKey: string | null,
-    model: string
+    model: string,
+    focus?: string
   ): Promise<GeneratedQuiz[]>;
 
   /** Summarize the given text into structured study notes (markdown). */

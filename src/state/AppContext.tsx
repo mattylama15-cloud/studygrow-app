@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useReducer, useRef } from 'react';
-import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Settings, Exam, Task, QuizMiss, ChatThread, Classroom, SharedDeck, SharedNote, SharedQuiz, RoomMessage, Lang } from '../types';
+import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Settings, Exam, Task, QuizMiss, ChatThread, Classroom, SharedDeck, SharedNote, SharedQuiz, RoomMessage, Lang, SavedQuiz } from '../types';
 import { loadState, saveState } from '../storage';
 import { uid, todayKey, daysBetween } from '../utils';
 import { newCardSrs } from '../srs';
@@ -31,7 +31,7 @@ const defaultSettings: Settings = {
   onboardingDone: false,
 };
 
-function seed(): AppState {
+export function seed(): AppState {
   // Start completely empty — the user adds their own decks, cards and notes.
   return {
     decks: [],
@@ -44,6 +44,7 @@ function seed(): AppState {
     exams: [],
     tasks: [],
     quizMisses: [],
+    savedQuizzes: [],
     classrooms: [],
     stats: { ...defaultStats },
     settings: { ...defaultSettings },
@@ -120,6 +121,7 @@ function hydrateState(saved: Partial<AppState> | null): AppState {
     exams: saved.exams ?? [],
     tasks: saved.tasks ?? [],
     quizMisses: saved.quizMisses ?? [],
+    savedQuizzes: saved.savedQuizzes ?? [],
     classrooms: saved.classrooms ?? [],
     stats: { ...defaultStats, ...(saved.stats ?? {}) },
     // Only one AI model now (Compound) — always use it, ignore any old saved model id.
@@ -179,6 +181,10 @@ type Ctx = {
   recordQuizMisses: (misses: Omit<QuizMiss, 'id' | 'ts'>[]) => void;
   clearQuizMiss: (id: string) => void;
   clearAllQuizMisses: () => void;
+  // uzivatelovy ulozene testy
+  addSavedQuiz: (q: Omit<SavedQuiz, 'id' | 'createdAt'>) => SavedQuiz;
+  deleteSavedQuiz: (id: string) => void;
+  recordSavedQuizScore: (id: string, scorePct: number) => void;
   // classrooms ("Study with me" — sdílené místnosti)
   createClassroom: (name: string, emoji: string) => Classroom;
   joinClassroom: (code: string) => { ok: boolean; room?: Classroom; reason?: string };
@@ -423,6 +429,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     clearQuizMiss: (id) => set((s) => ({ ...s, quizMisses: s.quizMisses.filter((m) => m.id !== id) })),
     clearAllQuizMisses: () => set((s) => ({ ...s, quizMisses: [] })),
+
+    addSavedQuiz: (q) => {
+      const quiz: SavedQuiz = { ...q, id: uid('savedquiz'), createdAt: Date.now() };
+      set((s) => ({ ...s, savedQuizzes: [quiz, ...s.savedQuizzes] }));
+      return quiz;
+    },
+    deleteSavedQuiz: (id) => set((s) => ({ ...s, savedQuizzes: s.savedQuizzes.filter((q) => q.id !== id) })),
+    recordSavedQuizScore: (id, scorePct) => set((s) => ({
+      ...s,
+      savedQuizzes: s.savedQuizzes.map((q) => q.id === id ? { ...q, lastScorePct: scorePct, lastPlayedAt: Date.now() } : q),
+    })),
+
 
     createClassroom: (name, emoji) => {
       const me = state.settings.name?.trim() || translate(lang, 'room.you');

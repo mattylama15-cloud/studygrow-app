@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, radius, spacing, deckColors, shadow } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader, EmptyState, SectionHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -64,8 +64,12 @@ export function CalendarScreen() {
   return (
     <View style={{ flex: 1 }}>
       <StackHeader title={t('calendar.title')} onBack={nav.pop} right={
-        <Pressable onPress={() => setCreateOpen(true)} hitSlop={8}>
-          <Ionicons name="add-circle" size={26} color={colors.primary} />
+        <Pressable
+          onPress={() => setCreateOpen(true)}
+          hitSlop={8}
+          style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="add" size={20} color={colors.text} />
         </Pressable>
       } />
       <ScreenScroll>
@@ -278,7 +282,7 @@ function parseHuman(s: string): string { const m = s.match(/^(\d{1,2})[.\/-](\d{
 
 const styles = StyleSheet.create({
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
-  monthTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
+  monthTitle: { fontSize: 15, fontWeight: '600', color: colors.text, letterSpacing: 0.3 },
   weekRow: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: 4 },
   weekDay: { flex: 1, textAlign: 'center', fontSize: font.tiny, color: colors.textFaint, fontWeight: '800', letterSpacing: 0.5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -289,7 +293,7 @@ const styles = StyleSheet.create({
   cellDots: { flexDirection: 'row', gap: 3, marginTop: 2 },
   dot: { width: 5, height: 5, borderRadius: 3 },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
-  dayTitle: { fontSize: font.body, fontWeight: '800', color: colors.text },
+  dayTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
   addInlineText: { color: colors.primary, fontWeight: '800', fontSize: font.small },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },

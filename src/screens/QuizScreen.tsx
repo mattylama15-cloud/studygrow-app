@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { LoadingOverlay } from '../components/LoadingOverlay';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { colors, font, radius, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
@@ -25,15 +26,16 @@ function buildQuizFromCards(cards: { front: string; back: string }[], explainLab
 }
 
 export function QuizScreen({ params }: { params?: Record<string, any> }) {
-  const { state, addXp, recordQuizMisses } = useApp();
+  const { state, addXp, recordQuizMisses, addSavedQuiz, recordSavedQuizScore } = useApp();
   const nav = useNav();
   const { t } = useT();
   const title = (params?.title as string) || t('quiz.title');
   const sourceLabel = params?.deckId
     ? state.decks.find((d) => d.id === params.deckId)?.title
     : (params?.title as string);
-  // Misses collected during this quiz — flushed once when finishing.
   const missesRef = React.useRef<{ question: string; correctAnswer: string }[]>([]);
+  // ID savedQuiz, aby po dohrani slo zapsat score. Zapisujeme az kdyz je test hotov.
+  const savedIdRef = React.useRef<string | null>(params?.savedQuizId ?? null);
 
   const [questions, setQuestions] = useState<GeneratedQuiz[] | null>(null);
   const [loading, setLoading] = useState<boolean>(!!params?.source);
@@ -47,12 +49,22 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
   useEffect(() => {
     if (params?.deckId) {
       setQuestions(buildQuizFromCards(deckCards, t('coach.correctAnswer')));
+    } else if (params?.savedQuizId) {
+      // Znovu prehrat drive ulozeny test — bez nove volani AI.
+      const sq = state.savedQuizzes.find((q) => q.id === params.savedQuizId);
+      if (sq) setQuestions(sq.questions.map((q) => ({ ...q, explanation: q.explanation ?? '' })));
+      else setError(t('quiz.err.create'));
     } else if (params?.source) {
       (async () => {
         try {
-          const q = await generateQuiz(params.source, 6, state.settings.apiKey, state.settings.model);
+          const count = typeof params.count === 'number' && params.count > 0 ? params.count : 6;
+          const focus = typeof params.focus === 'string' ? params.focus : undefined;
+          const q = await generateQuiz(params.source, count, state.settings.apiKey, state.settings.model, focus);
           if (q.length === 0) throw new AIError(t('quiz.err.empty'));
           setQuestions(q);
+          // Ulozime test hned po uspesnem vygenerovani, aby si ho uzivatel mohl zopakovat.
+          const saved = addSavedQuiz({ title, questions: q });
+          savedIdRef.current = saved.id;
         } catch (e: any) {
           setError(e instanceof AIError ? e.message : t('quiz.err.create'));
         } finally {
@@ -71,10 +83,12 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
     return (
       <View style={{ flex: 1 }}>
         <StackHeader title={title} onBack={nav.pop} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          <ActivityIndicator size="large" color={colors.accent} />
-          <Text style={{ color: colors.textMuted, fontWeight: '600' }}>{t('quiz.preparing')}</Text>
-        </View>
+        <LoadingOverlay
+          visible={true}
+          title={t('loading.aiQuiz')}
+          subtitle={t('loading.aiQuiz.sub')}
+          icon="help-circle"
+        />
       </View>
     );
   }
@@ -124,6 +138,11 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
       addXp(score * 5);
       if (missesRef.current.length) {
         recordQuizMisses(missesRef.current.map((m) => ({ ...m, source: sourceLabel })));
+      }
+      // Zapiseme score do ulozeneho testu (pokud existuje), aby se ukazovalo v seznamu.
+      if (savedIdRef.current) {
+        const pct = Math.round((score / questions.length) * 100);
+        recordSavedQuizScore(savedIdRef.current, pct);
       }
       setFinished(true);
     } else { setIndex((i) => i + 1); setSelected(null); }

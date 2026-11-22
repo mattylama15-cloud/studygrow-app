@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, radius, spacing, shadow, deckColors, deckEmojis } from '../theme';
-import { Button, Card, Field, Pill, ScreenScroll, SectionHeader, StackHeader } from '../components/ui';
+import { Button, Card, EmptyState, Field, Pill, ScreenScroll, SectionHeader, StackHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { deckMastery, isDue } from '../srs';
@@ -58,7 +58,7 @@ export function DecksScreen() {
           </Pressable>
         )}
 
-        <SectionHeader title={t('decks.yourDecks')} />
+        {state.decks.length > 0 && <SectionHeader title={t('decks.yourDecks')} />}
 
         {subjects.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
@@ -72,6 +72,19 @@ export function DecksScreen() {
               </Pressable>
             ))}
           </ScrollView>
+        )}
+
+        {state.decks.length === 0 && (
+          <View style={{ paddingTop: 40, alignItems: 'center' }}>
+            <EmptyState
+              icon="albums-outline"
+              title={t('decks.emptyTitle')}
+              subtitle={t('decks.emptySub')}
+            />
+            <View style={{ marginTop: 16, width: 200 }}>
+              <Button title={t('decks.newDeck')} icon="add" onPress={() => setShowCreate(true)} />
+            </View>
+          </View>
         )}
 
         {filteredDecks.map((deck) => {
@@ -100,7 +113,9 @@ export function DecksScreen() {
           );
         })}
 
-        <Button title={t('decks.newDeck')} icon="add" variant="secondary" onPress={() => setShowCreate(true)} style={{ marginTop: 6 }} />
+        {state.decks.length > 0 && (
+          <Button title={t('decks.newDeck')} icon="add" variant="secondary" onPress={() => setShowCreate(true)} style={{ marginTop: 6 }} />
+        )}
       </ScreenScroll>
 
       <CreateDeckModal visible={showCreate} onClose={() => setShowCreate(false)} onCreate={(d) => { const deck = addDeck(d); setShowCreate(false); nav.push('DeckDetail', { deckId: deck.id }); }} />

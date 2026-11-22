@@ -44,3 +44,6 @@ yarn-error.*
 /ios
 /android
 video-frames/
+
+# tajné klíče
+.env

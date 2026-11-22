@@ -1,0 +1,4 @@
+{
+  "NSCameraUsageDescription": "Sapiora uses the camera so you can photograph your notebook or textbook and turn it into notes.",
+  "NSPhotoLibraryUsageDescription": "Sapiora needs access to your photos to read your notes from them."
+}

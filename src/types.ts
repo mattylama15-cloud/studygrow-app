@@ -38,7 +38,12 @@ export type Note = {
   title: string;
   body: string;
   updatedAt: number;
+  files?: NoteFile[];   // přidané PDF / PowerPointy (jen štítek, text je v body)
+  summary?: string;     // shrnutí od AI (Markdown), záložka „Shrnutí“ — mimo text poznámky
+  summaryAt?: number;
 };
+
+export type NoteFile = { name: string; kind: 'pdf' | 'pptx'; count: number };
 
 export type FocusSession = {
   id: string;
@@ -89,10 +94,13 @@ export type Settings = {
   dailyGoalMinutes: number;
   hapticsEnabled: boolean;
   focusTheme: string; // which thing builds/grows during focus (house, car, peapod, cake, tree)
+  focusBlocks?: { id: string; kind: 'study' | 'break'; minutes: number }[]; // uživatelův rozvrh (bloky učení/pauz)
   themeColor: string; // main app color (hex), changeable in-app
   themeMode?: 'light' | 'dark' | 'system'; // světlý / tmavý režim; výchozí 'dark'
   adminPassHash: string | null; // legacy, kept for state migration
   onboardingDone: boolean; // first-run tour finished
+  langChosen?: boolean;    // uživatel si při prvním spuštění vybral jazyk
+  planChosen?: boolean;    // uživatel si po výběru jazyka vybral plán
 };
 
 export type Exam = {
@@ -194,7 +202,25 @@ export type AppState = {
   exams: Exam[];
   tasks: Task[];
   quizMisses: QuizMiss[];
+  savedQuizzes: SavedQuiz[];
   classrooms: Classroom[];
   stats: Stats;
   settings: Settings;
+};
+
+// Ulozeny test v uzivatelove appce (na rozdil od SharedQuiz v mistnostech).
+export type SavedQuizQuestion = {
+  question: string;
+  options: string[];
+  answerIndex: number;
+  explanation?: string;
+};
+export type SavedQuiz = {
+  id: string;
+  title: string;
+  subject?: string;
+  questions: SavedQuizQuestion[];
+  createdAt: number;
+  lastScorePct?: number;  // 0..100 z posledniho behu (undefined = nikdy nehrano)
+  lastPlayedAt?: number;
 };

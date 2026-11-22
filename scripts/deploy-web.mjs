@@ -17,14 +17,14 @@ const run = (cmd, opts = {}) => execSync(cmd, { stdio: 'inherit', cwd: root, ...
 const HEAD_TAGS = `<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="StudyGrow">
+<meta name="apple-mobile-web-app-title" content="Sapiora">
 <link rel="apple-touch-icon" href="/studygrow/icon.png">
 <link rel="manifest" href="/studygrow/manifest.json">
 `;
 
 const MANIFEST = {
-  name: 'StudyGrow',
-  short_name: 'StudyGrow',
+  name: 'Sapiora',
+  short_name: 'Sapiora',
   start_url: '/studygrow/',
   scope: '/studygrow/',
   display: 'standalone',
@@ -45,12 +45,26 @@ copyFileSync(resolve(root, 'assets/icon.png'), resolve(dist, 'icon.png'));
 writeFileSync(resolve(dist, '.nojekyll'), '');
 writeFileSync(resolve(dist, 'manifest.json'), JSON.stringify(MANIFEST, null, 2));
 
+// Privacy Policy, Terms — hostuje se na /studygrow/privacy.html, terms.html.
+// Odkazuje se z Nastaveni a je nutne pro App Store submit.
+for (const f of ['privacy.html', 'privacy.en.html', 'privacy.de.html', 'privacy.es.html', 'terms.html', 'terms.en.html', 'terms.de.html', 'terms.es.html', 'licenses.html', 'licenses.en.html', 'licenses.de.html', 'licenses.es.html', 'email-confirmed.html']) {
+  copyFileSync(resolve(root, 'legal', f), resolve(dist, f));
+}
+
 const indexPath = resolve(dist, 'index.html');
 let html = readFileSync(indexPath, 'utf8');
 if (!html.includes('apple-mobile-web-app-capable')) {
   html = html.replace('</head>', `${HEAD_TAGS}</head>`);
-  writeFileSync(indexPath, html);
 }
+// Preload JS bundle a font — prohlizec je zacne stahovat drive, splash zmizi rychleji.
+if (!html.includes('rel="preload"')) {
+  const bundleMatch = html.match(/<script src="([^"]+\.js)"/);
+  if (bundleMatch) {
+    const preload = `<link rel="preload" href="${bundleMatch[1]}" as="script">\n`;
+    html = html.replace('</head>', `${preload}</head>`);
+  }
+}
+writeFileSync(indexPath, html);
 
 console.log('▶ Deploying to GitHub Pages…');
 // expo export wipes dist-web (incl. .git) every run, so re-init the deploy repo

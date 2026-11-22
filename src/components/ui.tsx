@@ -1,10 +1,10 @@
 import React from 'react';
 import {
   View, Text, Pressable, StyleSheet, ViewStyle, TextStyle, ScrollView,
-  ActivityIndicator, TextInput, StyleProp,
+  ActivityIndicator, TextInput, StyleProp, Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { colors, radius, spacing, font, shadow, gradients } from '../theme';
 
@@ -150,7 +150,7 @@ export function Field({ value, onChangeText, placeholder, multiline, style, auto
 export function EmptyState({ icon, title, subtitle }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle?: string }) {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Ionicons name={icon} size={30} color={colors.textFaint} /></View>
+      <View style={styles.emptyIcon}><Ionicons name={icon} size={26} color={colors.textFaint} /></View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {subtitle ? <Text style={styles.emptySub}>{subtitle}</Text> : null}
     </View>
@@ -198,21 +198,22 @@ export const styles = StyleSheet.create({
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconBtn: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...shadow.soft },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, alignSelf: 'flex-start' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md, marginTop: spacing.sm },
-  sectionTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
-  sectionAction: { fontSize: font.small, fontWeight: '700', color: colors.primary },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 18 },
+  sectionTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
+  sectionAction: { fontSize: font.small, fontWeight: '500', color: colors.primary },
   input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: font.body, color: colors.text },
-  empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 6 },
-  emptyIcon: { width: 64, height: 64, borderRadius: radius.pill, backgroundColor: colors.bgAlt, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  emptyTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  emptySub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', maxWidth: 260 },
+  empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 8 },
+  emptyIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 4, opacity: 0.55 },
+  emptyTitle: { fontSize: 15, fontWeight: '500', color: colors.text },
+  emptySub: { fontSize: 12, color: colors.textMuted, textAlign: 'center', maxWidth: 260, lineHeight: 18 },
   statTile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 6, borderWidth: 1, borderColor: colors.accentLine, ...shadow.soft },
   statIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   statValue: { fontSize: font.h3, fontWeight: '800', color: colors.text },
   statLabel: { fontSize: font.tiny, color: colors.textMuted, fontWeight: '600' },
   // Zarovnání nahoru: šipka pak leží na řádku nadpisu, ne uprostřed
   // dvouřádkového bloku (nadpis + podtitul).
-  stackHeader: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 4 },
-backBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginRight: 10 },  stackTitle: { fontSize: font.h1, fontWeight: '800', color: colors.text, lineHeight: font.h1 + 8 },
+  stackHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 4 },
+  backBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  stackTitle: { fontSize: font.h1, fontWeight: '800', color: colors.text, lineHeight: font.h1 + 8 },
   stackSubtitle: { fontSize: font.small, color: colors.textMuted, marginTop: 1 },
 });

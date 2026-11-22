@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { colors, font, radius, spacing, shadow, gradients, isDark, tileGradient } from '../theme';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { colors, font, radius, spacing, shadow } from '../theme';
 import { Button, ScreenScroll } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -10,7 +9,8 @@ import { isDue } from '../srs';
 import { todayKey, formatMinutes, levelFromXp, daysBetween, relativeDay, shortDate } from '../utils';
 import { findWeakCards } from '../coach';
 import { useT } from '../i18n';
-import { LangToggle } from '../components/LangToggle';
+import { CreditsRing } from '../components/CreditsRing';
+import { useCredits, remainingFraction } from '../credits';
 import { FocusStrip } from '../components/FocusStrip';
 
 // Datum v hlavičce — den v týdnu a datum. Střízlivé, bez hravých hlášek.
@@ -42,6 +42,7 @@ export function HomeScreen() {
   const { state, updateSettings } = useApp();
   const nav = useNav();
   const { t, lang } = useT();
+  const credits = useCredits();
   const { stats, settings } = state;
   const [showGoal, setShowGoal] = useState(false);
 
@@ -54,9 +55,6 @@ export function HomeScreen() {
   const lvl = levelFromXp(stats.xp);
   const name = settings.name?.trim();
 
-  // Streak warning: user has a streak going AND hasn't been active today yet
-  // — without something today the streak resets. Shown only when streak >= 2.
-  const streakAtRisk = stats.streak >= 2 && stats.lastActiveDay !== today;
 
   // Nearest upcoming exam (today or future), and current weakness count.
   const nextExam = state.exams
@@ -67,27 +65,22 @@ export function HomeScreen() {
   return (
     <View style={{ flex: 1 }}>
     <ScreenScroll>
-      {/* hlavička: vlevo jméno a datum, vpravo jazykové kolečko */}
+      {/* hlavička: vlevo jméno a datum, vpravo kolečko zbývajících kreditů */}
       <View style={styles.topRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.greeting} numberOfLines={1}>{name || 'StudyGrow'}</Text>
+          <Text style={styles.greeting} numberOfLines={1}>{name || 'Sapiora'}</Text>
           <Text style={styles.dateLine}>{dateLine(lang)}</Text>
         </View>
-        <LangToggle />
+        <Pressable onPress={() => nav.push('Plan')} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('credits.title')}>
+          <CreditsRing size={48} stroke={4} fraction={remainingFraction(credits)} label={credits ? `${Math.round(remainingFraction(credits) * 100)}%` : ''} labelSize={12} />
+        </Pressable>
       </View>
 
       <FocusStrip />
 
-      {streakAtRisk && (
-        <Pressable onPress={() => nav.setTab('Focus')} style={styles.streakWarn}>
-          <Ionicons name="alert-circle" size={20} color={colors.amber} />
-          <Text style={styles.streakWarnText}>{t('home.streakRisk', { n: stats.streak })}</Text>
-        </Pressable>
-      )}
 
-      {/* streak hero */}
-      {/* Série používá stejný přechod jako mřížka pod ní — navazují na sebe. */}
-      <LinearGradient colors={tileGradient(0, 0, true)} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.streakCard}>
+      {/* streak hero — civilní karta, akcent jen jako proužek levelu */}
+      <View style={styles.streakCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.streakNum}>{stats.streak} {stats.streak === 1 ? t('home.streak.day') : stats.streak >= 5 ? t('home.streak.days5') : t('home.streak.days2')} 🔥</Text>
           <Text style={styles.streakLabel}>{t('home.streak.label')}</Text>
@@ -96,7 +89,7 @@ export function HomeScreen() {
             <View style={styles.xpTrack}><View style={[styles.xpFill, { width: `${lvl.progress * 100}%` }]} /></View>
           </View>
         </View>
-      </LinearGradient>
+      </View>
 
       {nextExam && (
         <Pressable onPress={() => nav.push('Calendar')} style={styles.examCard}>
@@ -168,21 +161,25 @@ function GoalModal({ visible, current, onClose, onSave }: {
   );
 }
 
-function ActionCard({ icon, title, subtitle, onPress, full, col, row, ownColor }: {
+function ActionCard({ icon, title, subtitle, onPress, full, ownColor }: {
   icon: keyof typeof Ionicons.glyphMap; title: string; subtitle: string; onPress: () => void;
-  full?: boolean; col: number; row: number; ownColor?: string;
+  full?: boolean; col?: number; row?: number; ownColor?: string;
 }) {
   const wrapStyle = full ? styles.actionWrapFull : styles.actionWrap;
-  const grad = tileGradient(col, row, full, ownColor);
+  // Akcent: buď vlastní barva dlaždice (Review = jantarová), jinak barva appky.
+  const accent = ownColor || colors.primary;
+  const iconBg = ownColor ? colors.amberSoft : colors.iconTint;
   return (
     <Pressable onPress={onPress} style={wrapStyle}>
-      <LinearGradient colors={grad as [string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.action}>
-        <Ionicons name={icon} size={26} color="#fff" />
+      <View style={styles.action}>
+        <View style={[styles.actionIconWrap, { backgroundColor: iconBg }]}>
+          <Ionicons name={icon} size={19} color={accent} />
+        </View>
         <View style={styles.actionTextWrap}>
           <Text style={styles.actionTitle} numberOfLines={2}>{title}</Text>
           <Text style={styles.actionSub} numberOfLines={1}>{subtitle}</Text>
         </View>
-      </LinearGradient>
+      </View>
     </Pressable>
   );
 }
@@ -193,22 +190,22 @@ const styles = StyleSheet.create({
   dateLine: { fontSize: font.small, color: colors.textMuted, marginTop: 2 },
   subGreeting: { fontSize: font.small, color: colors.textMuted, marginTop: 2 },
   avatar: { width: 46, height: 46, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', ...shadow.soft },
-  streakCard: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, padding: spacing.lg, ...shadow.card },
-  streakNum: { fontSize: font.h2, fontWeight: '800', color: '#fff' },
-  streakLabel: { fontSize: font.small, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
+  streakCard: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  streakNum: { fontSize: font.h2, fontWeight: '800', color: colors.text },
+  streakLabel: { fontSize: font.small, color: colors.textMuted, marginTop: 2 },
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.md },
-  levelText: { fontSize: font.tiny, fontWeight: '800', color: '#fff' },
-  xpTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' },
-  xpFill: { height: 8, borderRadius: 4, backgroundColor: '#fff' },
-  sectionTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginTop: spacing.xl, marginBottom: spacing.md },
+  levelText: { fontSize: font.tiny, fontWeight: '800', color: colors.primary },
+  xpTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.bgAlt, overflow: 'hidden' },
+  xpFill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  sectionTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginTop: spacing.xl, marginBottom: spacing.md },
   actionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   actionWrap: { width: '47.8%' },
   actionWrapFull: { width: '100%' },
-  action: { borderRadius: radius.lg, padding: spacing.lg, height: 116, justifyContent: 'space-between' },
-  actionDark: { borderWidth: 1.5, borderColor: colors.primary },
+  action: { borderRadius: radius.lg, padding: spacing.lg, height: 116, justifyContent: 'space-between', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  actionIconWrap: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   actionTextWrap: { marginTop: 'auto' },
-  actionTitle: { fontSize: font.body, fontWeight: '800', color: '#fff' },
-  actionSub: { fontSize: font.tiny, color: 'rgba(255,255,255,0.85)', marginTop: 1 },
+  actionTitle: { fontSize: font.body, fontWeight: '800', color: colors.text },
+  actionSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 1 },
   dueDeckRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dueEmoji: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   dueDeckTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
@@ -225,7 +222,7 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
   goalInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  goalInput: { flex: 1, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, fontSize: font.h2, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  goalInput: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 14, fontSize: font.h2, fontWeight: '800', color: colors.text, textAlign: 'center' },
   goalUnit: { fontSize: font.body, fontWeight: '700', color: colors.textMuted },
   presetWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.md },
   presetChip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, Field, ScreenScroll, StackHeader, Pill, EmptyState } from '../components/ui';
 import { gradients } from '../theme';
@@ -9,6 +9,7 @@ import { useNav } from '../navigation/Navigator';
 import { deckMastery, isDue } from '../srs';
 import { generateFlashcards, AIError, extractTextFromImage, AI_CAPS } from '../ai/client';
 import { pickImageDataUrl } from '../ai/ocr';
+import { pickDocumentText, fileErrorMessage } from '../files';
 import { Flashcard, DeckSource } from '../types';
 import { useT } from '../i18n';
 
@@ -170,6 +171,19 @@ function PhotoSourceModal({ visible, onClose, onAdd }: {
 
   React.useEffect(() => { if (visible) setError(null); }, [visible]);
 
+  // PDF / PowerPoint se uloží jako další podklad (materiál) balíčku.
+  const runFile = async () => {
+    setScanning(true); setError(null);
+    try {
+      const f = await pickDocumentText();
+      if (f) onAdd(f.name, f.text);
+    } catch (e) {
+      setError(fileErrorMessage(t, e));
+    } finally {
+      setScanning(false);
+    }
+  };
+
   const runScan = async (useCamera: boolean) => {
     const key = state.settings.apiKey;
     if (!key) { setError(t('deck.needKey')); return; }
@@ -194,11 +208,13 @@ function PhotoSourceModal({ visible, onClose, onAdd }: {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={pickerStyles.bg} onPress={onClose}>
         <Pressable style={pickerStyles.sheet} onPress={(e) => e.stopPropagation()}>
-          <Text style={pickerStyles.title}>{t('deck.scanTitle')}</Text>
-          <Text style={pickerStyles.sub}>{t('deck.scanSub')}</Text>
+          <Text style={pickerStyles.title}>{t('file.addFrom')}</Text>
+          <Text style={pickerStyles.sub}>{t('file.addFromDeck')}</Text>
           <Button title={t('deck.takePhoto')} icon="camera" loading={scanning} onPress={() => runScan(true)} />
           <View style={{ height: 8 }} />
           <Button title={t('deck.fromGallery')} icon="images" variant="secondary" loading={scanning} onPress={() => runScan(false)} />
+          <View style={{ height: 8 }} />
+          <Button title={t('file.option')} icon="document-text" variant="secondary" loading={scanning} onPress={runFile} />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={{ height: 8 }} />
           <Button title={t('common.cancel')} variant="ghost" onPress={onClose} />

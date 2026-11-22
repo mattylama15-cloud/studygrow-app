@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Linking } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader } from '../components/ui';
@@ -105,7 +105,7 @@ export function AiKeyScreen() {
           <View style={styles.keyRow}>
             <TextInput value={apiKey} onChangeText={save}
               placeholder="gsk_…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
-              autoCapitalize="none" autoCorrect={false} style={[styles.input, { flex: 1 }]} />
+              autoCapitalize="none" autoCorrect={false} style={[styles.input, { flex: 1, minWidth: 0 }]} />
             <Pressable onPress={() => setShowKey((s) => !s)} hitSlop={8} style={styles.eyeBtn}>
               <Ionicons name={showKey ? 'eye-off' : 'eye'} size={20} color={colors.textMuted} />
             </Pressable>
