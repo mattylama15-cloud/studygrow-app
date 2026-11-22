@@ -83,7 +83,6 @@ export function HomeScreen() {
       <View style={styles.streakCard}>
         <View style={{ flex: 1 }}>
           <Text style={styles.streakNum}>{stats.streak} {stats.streak === 1 ? t('home.streak.day') : stats.streak >= 5 ? t('home.streak.days5') : t('home.streak.days2')} 🔥</Text>
-          <Text style={styles.streakLabel}>{t('home.streak.label')}</Text>
           <View style={styles.levelRow}>
             <Text style={styles.levelText}>{t('home.level')} {lvl.level}</Text>
             <View style={styles.xpTrack}><View style={[styles.xpFill, { width: `${lvl.progress * 100}%` }]} /></View>
@@ -109,14 +108,14 @@ export function HomeScreen() {
       <Text style={styles.sectionTitle}>{t('home.quickActions')}</Text>
       {/* Mřížka je jeden průběžný přechod — každá dlaždice zná svou pozici. */}
       <View style={styles.actionsGrid}>
-        <ActionCard col={0} row={0} icon="timer" title={t('action.focus.title')} subtitle={t('action.focus.sub')} onPress={() => nav.setTab('Focus')} />
-        <ActionCard col={1} row={0} icon="help-circle" title={t('action.quiz.title')} subtitle={t('action.quiz.sub')} onPress={() => nav.push('QuizSetup')} />
+        <ActionCard col={0} row={0} icon="timer" title={t('action.focus.title')} onPress={() => nav.setTab('Focus')} />
+        <ActionCard col={1} row={0} icon="help-circle" title={t('action.quiz.title')} onPress={() => nav.push('QuizSetup')} />
         <ActionCard col={0} row={1} icon="albums" title={t('action.decks.title')} subtitle={t('action.decks.sub', { n: totalDue })} onPress={() => nav.setTab('Decks')} />
         <ActionCard col={1} row={1} icon="document-text" title={t('action.notes.title')} subtitle={t('action.notes.sub', { n: state.notes.length })} onPress={() => nav.push('Notes')} />
-        <ActionCard col={0} row={2} icon="calendar" title={t('action.calendar.title')} subtitle={nextExam ? t('action.calendar.subExam', { n: daysBetween(today, nextExam.dateISO) }) : t('action.calendar.sub')} onPress={() => nav.push('Calendar')} />
+        <ActionCard col={0} row={2} icon="calendar" title={t('action.calendar.title')} subtitle={nextExam ? t('action.calendar.subExam', { n: daysBetween(today, nextExam.dateISO) }) : undefined} onPress={() => nav.push('Calendar')} />
         <ActionCard col={1} row={2} ownColor="#D97706" icon="refresh-circle" title={t('action.coach.title')} subtitle={weakCount > 0 ? t('action.coach.sub', { n: weakCount }) : t('action.coach.subEmpty')} onPress={() => nav.push('Coach')} />
-        <ActionCard col={0} row={3} icon="people" title={t('action.together.title')} subtitle={t('action.together.sub')} onPress={() => nav.push('StudyTogether')} />
-        <ActionCard col={1} row={3} icon="school" title={t('action.afterClass.title')} subtitle={t('action.afterClass.sub')} onPress={() => nav.push('AfterClass')} />
+        <ActionCard col={0} row={3} icon="people" title={t('action.together.title')} onPress={() => nav.push('StudyTogether')} />
+        <ActionCard col={1} row={3} icon="school" title={t('action.afterClass.title')} onPress={() => nav.push('AfterClass')} />
       </View>
 
     </ScreenScroll>
@@ -163,7 +162,7 @@ function GoalModal({ visible, current, onClose, onSave }: {
 }
 
 function ActionCard({ icon, title, subtitle, onPress, full, ownColor }: {
-  icon: keyof typeof Ionicons.glyphMap; title: string; subtitle: string; onPress: () => void;
+  icon: keyof typeof Ionicons.glyphMap; title: string; subtitle?: string; onPress: () => void;
   full?: boolean; col?: number; row?: number; ownColor?: string;
 }) {
   const wrapStyle = full ? styles.actionWrapFull : styles.actionWrap;
@@ -178,7 +177,7 @@ function ActionCard({ icon, title, subtitle, onPress, full, ownColor }: {
         </View>
         <View style={styles.actionTextWrap}>
           <Text style={styles.actionTitle} numberOfLines={2}>{title}</Text>
-          <Text style={styles.actionSub} numberOfLines={1}>{subtitle}</Text>
+          {!!subtitle && <Text style={styles.actionSub} numberOfLines={1}>{subtitle}</Text>}
         </View>
       </View>
     </Pressable>

@@ -125,7 +125,6 @@ export function QuizSetupScreen() {
         <View style={styles.hero}>
           <View style={styles.heroIcon}><Ionicons name="help-circle-outline" size={30} color={colors.textFaint} /></View>
           <Text style={styles.heroTitle}>{tr('quizSetup.heroTitle')}</Text>
-          <Text style={styles.heroSub}>{tr('quizSetup.heroSub')}</Text>
         </View>
 
         {AI_CAPS.quiz && (
@@ -278,7 +277,6 @@ export function QuizSetupScreen() {
       <LoadingOverlay
         visible={busy}
         title={tr('loading.aiPhoto')}
-        subtitle={tr('loading.aiPhoto.sub')}
         icon="camera"
       />
 

@@ -126,10 +126,6 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
         <Text style={styles.clock}>{clock(elapsed)}</Text>
         <Text style={styles.limit}>{t('record.limit', { n: MAX_RECORD_MINUTES })}</Text>
 
-        <View style={styles.hintCard}>
-          <Ionicons name="information-circle-outline" size={18} color={colors.textMuted} />
-          <Text style={styles.hint}>{t(typeof params?.onTranscript === 'function' ? 'afterClass.recordHint' : 'record.hint')}</Text>
-        </View>
 
         {err && <Text style={styles.err}>{err}</Text>}
 
@@ -153,7 +149,7 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
         )}
       </View>
 
-      <LoadingOverlay visible={phase === 'working'} title={t('record.transcribing')} subtitle={t('record.transcribingSub')} icon="mic" />
+      <LoadingOverlay visible={phase === 'working'} title={t('record.transcribing')} icon="mic" />
 
       <Modal visible={confirmLeave} transparent animationType="fade" onRequestClose={() => setConfirmLeave(false)}>
         <Pressable style={styles.modalBg} onPress={() => setConfirmLeave(false)}>

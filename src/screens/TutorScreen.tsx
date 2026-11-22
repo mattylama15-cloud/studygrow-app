@@ -172,7 +172,6 @@ export function TutorScreen() {
                   <Ionicons name={subj.icon} size={26} color={subj.color} />
                 </View>
                 <Text style={styles.welcomeTitle}>{tr('tutor.focusHero', { subject: tr(subj.nameKey) })}</Text>
-                <Text style={styles.welcomeSub}>{tr('tutor.focusHeroSub')}</Text>
                 <View style={{ gap: 8, marginTop: spacing.lg, alignSelf: 'stretch' }}>
                   {actions.map((a) => (
                     <Pressable
@@ -197,7 +196,6 @@ export function TutorScreen() {
           <View style={styles.welcome}>
             <LinearGradient colors={gradients.ai as [string, string]} style={styles.welcomeAvatar}><Ionicons name="sparkles" size={28} color="#fff" /></LinearGradient>
             <Text style={styles.welcomeTitle}>{tr('tutor.welcomeTitle')}</Text>
-            <Text style={styles.welcomeSub}>{tr('tutor.welcomeSub')}</Text>
             <View style={styles.subjGrid}>
               {SUBJECTS.map((s) => (
                 <Pressable

@@ -134,7 +134,7 @@ export function AfterClassScreen() {
                 <Text style={styles.stepTitle}>{t('afterClass.step1')}</Text>
                 {d.transcript
                   ? <Text style={styles.done}>{t('afterClass.recorded', { time: mmss(d.durationMs) })}</Text>
-                  : <Text style={styles.stepSub}>{t('afterClass.step1Sub')}</Text>}
+                  : null}
               </View>
               {d.transcript ? <Ionicons name="checkmark-circle" size={22} color={colors.primary} /> : null}
             </View>
@@ -157,7 +157,6 @@ export function AfterClassScreen() {
               </View>
             )}
 
-            <Text style={styles.hint}>{t('afterClass.hint')}</Text>
             {err && <Text style={styles.err}>{err}</Text>}
             <Button title={t('afterClass.analyze')} icon="sparkles" onPress={analyze} disabled={!d.transcript}
               style={{ marginTop: spacing.sm, opacity: d.transcript ? 1 : 0.5 }} />
@@ -199,9 +198,9 @@ export function AfterClassScreen() {
         )}
       </ScrollView>
 
-      <LoadingOverlay visible={busy === 'photo'} title={t('loading.aiPhoto')} subtitle={t('loading.aiPhoto.sub')} icon="camera" />
-      <LoadingOverlay visible={busy === 'analyze'} title={t('afterClass.analyzing')} subtitle={t('afterClass.analyzingSub')} icon="sparkles" />
-      <LoadingOverlay visible={busy === 'save'} title={t('afterClass.saving')} subtitle={t('afterClass.savingSub')} icon="albums" />
+      <LoadingOverlay visible={busy === 'photo'} title={t('loading.aiPhoto')} icon="camera" />
+      <LoadingOverlay visible={busy === 'analyze'} title={t('afterClass.analyzing')} icon="sparkles" />
+      <LoadingOverlay visible={busy === 'save'} title={t('afterClass.saving')} icon="albums" />
     </View>
   );
 }

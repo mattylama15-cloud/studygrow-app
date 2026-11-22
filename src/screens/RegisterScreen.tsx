@@ -136,7 +136,6 @@ export function RegisterScreen({ onRegistered, onLogin, onBack }: Props) {
         </View>
 
         <Text style={[styles.title, { color: textPrimary }]}>{t('auth.register.title')}</Text>
-        <Text style={[styles.sub, { color: textMuted }]}>{t('auth.register.sub')}</Text>
 
         <View style={{ marginTop: 22, gap: 10 }}>
           <TextInput

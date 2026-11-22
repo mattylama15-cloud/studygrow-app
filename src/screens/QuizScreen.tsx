@@ -86,7 +86,6 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
         <LoadingOverlay
           visible={true}
           title={t('loading.aiQuiz')}
-          subtitle={t('loading.aiQuiz.sub')}
           icon="help-circle"
         />
       </View>

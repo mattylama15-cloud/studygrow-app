@@ -58,7 +58,6 @@ export function StudyTogetherScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.primary} />}
       >
-        <Text style={styles.heroSub}>{t('together.heroSub')}</Text>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg, width: '100%' }}>
           <Pressable onPress={() => setCreateOpen(true)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
             <Ionicons name="add-outline" size={22} color={colors.primary} />
@@ -147,7 +146,6 @@ function CreateRoomModal({ visible, onClose, onCreate }: {
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>{t('together.newRoomTitle')}</Text>
-          <Text style={styles.sheetSub}>{t('together.newRoomSub')}</Text>
           <TextInput
             value={name}
             onChangeText={setName}
@@ -197,7 +195,6 @@ function JoinRoomModal({ visible, onClose, onJoin }: {
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheet}>
           <Text style={styles.sheetTitle}>{t('together.joinTitle')}</Text>
-          <Text style={styles.sheetSub}>{t('together.joinSub')}</Text>
           <TextInput
             value={code}
             onChangeText={(v) => { setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setErr(null); }}

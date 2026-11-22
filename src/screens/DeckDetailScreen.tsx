@@ -272,7 +272,6 @@ function AIGenerateModal({ visible, onClose, onGenerate, sources }: {
 
           <Text style={styles.fieldLabel}>{t('deck.focusLabel')}</Text>
           <Field value={focus} onChangeText={setFocus} placeholder={t('deck.focusPlaceholder')} multiline autoFocus />
-          <Text style={styles.sheetSub}>{t('deck.focusHint')}</Text>
 
           <Text style={styles.pickLabel}>{t('deck.cardCountLabel', { n: count })}</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>

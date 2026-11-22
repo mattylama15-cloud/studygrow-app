@@ -51,7 +51,6 @@ export function DecksScreen() {
               <View style={styles.dueIcon}><Ionicons name="flash" size={22} color="#fff" /></View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.dueTitle}>{t('decks.dueTitle', { n: totalDue })}</Text>
-                <Text style={styles.dueSub}>{t('decks.dueSub')}</Text>
               </View>
               <Ionicons name="chevron-forward" size={22} color="#fff" />
             </View>

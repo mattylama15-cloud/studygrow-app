@@ -40,7 +40,6 @@ export function LanguageScreen({ onDone }: Props) {
     <View style={[styles.root, { backgroundColor: bg }]}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Text style={[styles.title, { color: textPrimary }]}>{t('langPick.title')}</Text>
-        <Text style={[styles.sub, { color: textMuted }]}>{t('langPick.sub')}</Text>
 
         <View style={{ marginTop: 22, gap: 10 }}>
           {LANGS.map((l) => {

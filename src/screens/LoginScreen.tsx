@@ -92,7 +92,6 @@ export function LoginScreen({ onSignedIn, onRegister, onBack }: Props) {
         </View>
 
         <Text style={[styles.title, { color: textPrimary }]}>{t('auth.login.title')}</Text>
-        <Text style={[styles.sub, { color: textMuted }]}>{t('auth.login.sub')}</Text>
 
         {/* form */}
         <View style={{ marginTop: 22, gap: 10 }}>

@@ -180,9 +180,6 @@ function ExplainModal({ visible, onClose, front, back, t }: {
             {loading !== null && <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />}
             {err && <Text style={styles.explainErr}>{err}</Text>}
             {text && <Text style={styles.explainText}>{text}</Text>}
-            {!loading && !err && !text && (
-              <Text style={styles.explainHint}>{t('explain.hint')}</Text>
-            )}
           </ScrollView>
           <Button title={t('common.close')} variant="secondary" onPress={onClose} style={{ marginTop: spacing.sm }} />
         </View>

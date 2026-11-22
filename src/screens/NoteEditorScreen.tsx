@@ -238,23 +238,20 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
         )}
       </ScrollView>
 
-      <LoadingOverlay visible={busy === 'file'} title={tr('loading.file')} subtitle={tr('loading.file.sub')} icon="document-text" />
+      <LoadingOverlay visible={busy === 'file'} title={tr('loading.file')} icon="document-text" />
       <LoadingOverlay
         visible={busy === 'cards'}
         title={tr('loading.aiCards')}
-        subtitle={tr('loading.aiCards.sub')}
         icon="sparkles"
       />
       <LoadingOverlay
         visible={busy === 'summary'}
         title={tr('loading.aiSummary')}
-        subtitle={tr('loading.aiSummary.sub')}
         icon="document-text"
       />
       <LoadingOverlay
         visible={busy === 'photo'}
         title={tr('loading.aiPhoto')}
-        subtitle={tr('loading.aiPhoto.sub')}
         icon="camera"
       />
 

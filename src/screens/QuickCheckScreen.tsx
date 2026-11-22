@@ -296,7 +296,7 @@ export function QuickCheckScreen() {
         {err && <Text style={styles.err}>{err}</Text>}
         <Button title={t('quickCheck.start')} icon="flash" onPress={start} style={{ marginTop: spacing.lg }} />
       </ScrollView>
-      <LoadingOverlay visible={phase === 'loading'} title={t('quickCheck.loading')} subtitle={t('quickCheck.loadingSub')} icon="flash" />
+      <LoadingOverlay visible={phase === 'loading'} title={t('quickCheck.loading')} icon="flash" />
     </View>
   );
 }
