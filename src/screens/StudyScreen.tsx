@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Modal, ScrollView, ActivityIndicator } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import { speak, stopSpeaking } from '../speech';
 import { colors, font, radius, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -16,7 +15,7 @@ import { useT } from '../i18n';
 export function StudyScreen({ params }: { params?: Record<string, any> }) {
   const { state, updateCard, recordReviews } = useApp();
   const nav = useNav();
-  const { t, lang } = useT();
+  const { t } = useT();
 
   // Build the starting pool once. Then we manage a live queue:
   // "Vím" removes the card. "Nevím" pushes it to the back of the queue.
@@ -39,19 +38,8 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
   const [queue, setQueue] = useState<Flashcard[]>(startPool);
   const [showBack, setShowBack] = useState(false);
   const [done, setDone] = useState(0);
-  const [autoVoice, setAutoVoice] = useState(false); // 🎧 hands-free: čti karty nahlas
   const [explainOpen, setExplainOpen] = useState(false);
   const flip = useRef(new Animated.Value(0)).current;
-
-  const currentId = queue[0]?.id;
-  // Audio režim: přečti otázku pokaždé, když přijde nová karta.
-  useEffect(() => {
-    if (!autoVoice || !currentId) return;
-    const c = queue[0];
-    speak(c.front, lang);
-  }, [autoVoice, currentId]);
-  // Při odchodu z obrazovky přestaň mluvit.
-  useEffect(() => () => { stopSpeaking(); }, []);
 
   if (startPool.length === 0) {
     return (
@@ -69,7 +57,6 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
   const reveal = () => {
     setShowBack(true);
     Animated.spring(flip, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
-    if (autoVoice) speak(card.back, lang);
   };
 
   const answer = (knew: boolean) => {
@@ -96,21 +83,12 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <StackHeader title={`${done + 1} / ${total}`} onBack={nav.pop} right={
-        <Pressable onPress={() => setAutoVoice((v) => { const n = !v; if (!n) stopSpeaking(); return n; })} hitSlop={8}
-          style={[styles.voiceToggle, autoVoice && styles.voiceToggleOn]}>
-          <Ionicons name={autoVoice ? 'headset' : 'headset-outline'} size={20} color={autoVoice ? colors.primaryDark : colors.textMuted} />
-        </Pressable>
-      } />
+      <StackHeader title={`${done + 1} / ${total}`} onBack={nav.pop} />
       <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress * 100}%` }]} /></View>
 
       <View style={styles.cardArea}>
         <Pressable onPress={!showBack ? reveal : undefined} style={{ width: '100%' }}>
           <View style={styles.flashcard}>
-            <Pressable onPress={() => speak(showBack ? card.back : card.front, lang)}
-              hitSlop={8} style={styles.speakerBtn}>
-              <Ionicons name="volume-high-outline" size={20} color={colors.textMuted} />
-            </Pressable>
             {!showBack ? (
               <Animated.View style={{ opacity: frontOpacity, alignItems: 'center' }}>
                 <Text style={styles.qLabel}>{t('study.question')}</Text>
@@ -238,12 +216,9 @@ const styles = StyleSheet.create({
   tapHint: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing.xl },
   tapHintText: { fontSize: font.small, color: colors.textFaint, fontWeight: '600' },
   footer: { padding: spacing.lg },
-  speakerBtn: { position: 'absolute', top: 14, right: 14, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   gradeRow: { flexDirection: 'row', gap: 12 },
   gradeBtn: { flex: 1, paddingVertical: 16, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, ...shadow.soft },
   gradeText: { color: '#fff', fontWeight: '800', fontSize: font.body },
-  voiceToggle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  voiceToggleOn: { backgroundColor: colors.primarySoft },
   explainSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderColor: colors.accentLine, padding: spacing.lg, paddingBottom: spacing.xl },
   explainHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
   explainTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
