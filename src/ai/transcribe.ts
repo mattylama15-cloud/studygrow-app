@@ -46,5 +46,31 @@ export async function transcribeAudio(uri: string, userKey: string | null): Prom
     throw new AIError(tr('ai.err.http', { status: res.status, detail }), 'http');
   }
   const data = await res.json();
-  return String(data?.text ?? '').trim();
+  return cleanTranscript(String(data?.text ?? ''));
+}
+
+// Whisper si při tichu vymýšlí krátké fráze („Thank you.“, titulky z YouTube).
+// Když je celý přepis jen taková fráze, bereme ho jako prázdný.
+const SILENCE_PHRASES = [
+  'thank you', 'thank you very much', 'thanks', 'thank you for watching', 'thanks for watching', 'bye', 'you',
+  'děkuji', 'děkuju', 'díky', 'děkuji za pozornost', 'titulky vytvořil johnyx',
+  'danke', 'vielen dank', 'danke schön', 'tschüss', 'untertitel der amara.org-community', 'untertitel im auftrag des zdf, 2017',
+  'gracias', 'muchas gracias', 'gracias por ver', 'subtítulos realizados por la comunidad de amara.org',
+];
+// Řádky s titulkovými poděkováními nejsou nikdy skutečná řeč.
+const CREDIT_LINE = /(amara\.org|titulky vytvořil|untertitel im auftrag|subtítulos realizados)/i;
+
+const norm = (s: string) => s.toLowerCase().replace(/[.!?¡¿,…"'“”„]/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function cleanTranscript(raw: string): string {
+  const text = raw.split('\n').filter((l) => !CREDIT_LINE.test(l)).join('\n').trim();
+  const n = norm(text);
+  if (!n) return '';
+  // Celé je jen jedna (případně opakovaná) fráze z ticha.
+  const words = SILENCE_PHRASES.map(norm);
+  const onlySilence = n.split(/\s+/).length <= 12 && words.some((p) => {
+    const rest = n.split(p).join(' ').trim();
+    return n.includes(p) && rest === '';
+  });
+  return onlySilence ? '' : text;
 }
