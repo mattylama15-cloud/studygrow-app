@@ -121,7 +121,8 @@ Nakonec — peníze a vydání:
 - Okno s Podmínkami/Zásadami/Licencemi (`LegalSheet`) i v Nastavení místo otevírání v prohlížeči. Ověřeno uživatelem 2026-10-21 — funguje.
 
 **SCHVÁLENO KE STAVBĚ (2026-11-22): „Po hodině“** — nahraješ hodinu + vyfotíš sešit → appka doplní, co chybí v zápisu (porovnání fotky s přepisem), označí „tohle bude v testu“ (učitelovy náznaky v přepisu) a udělá z toho kartičky. Ověřeno vyhledáváním: Astra AI ani Studify to nemají (jen hackathon prototypy / výzkum). POSTAVENO 2026-11-22: dlaždice „Po hodině“ na Domů vedle Společného studia (`AfterClassScreen`, route `AfterClass`, AI `analyzeLesson` v groq.ts; přepis max 30 000 znaků kvůli limitům Groqu). Ověřeno jen zobrazení — nahrávka, rozbor AI a uložení poznámky/kartiček NEOVĚŘENO (prohlížeč bez Groq klíče a mikrofonu).
-**SCHVÁLENO KE STAVBĚ (2026-11-22) jako DRUHÉ: „Myslíš, že to umíš?“** — před testem odhad zvládnutí tématu, po testu rozdíl odhad vs. skutečnost (kalibrace sebedůvěry). Ve studijních appkách nenalezeno, jen ve výzkumu.
+**ZADÁNO 2026-11-22 jako TŘETÍ (po Rychlé kontrole): cílové procento u testů a kartiček** — „na kolik procent se to chceš naučit“. Před stavbou upřesnit s uživatelem, co přesně má cíl dělat.
+**SCHVÁLENO KE STAVBĚ (2026-11-22) jako DRUHÉ: „Myslíš, že to umíš?“** → spojeno s „Rychlou kontrolou před hodinou“ (5 otázek / 5 min z poznámky, odhad vs. skutečnost), vstup na obrazovce Test (schváleno). — před testem odhad zvládnutí tématu, po testu rozdíl odhad vs. skutečnost (kalibrace sebedůvěry). Ve studijních appkách nenalezeno, jen ve výzkumu.
 Další nápady z 2026-11-22 (neschválené): termíny z hodiny do kalendáře, „tomuhle jsi asi nerozuměl“, zmeškaná hodina, pojmy které si pleteš, Vyzkoušej mě (zkoušející na druhém telefonu).
 
 **Nápady na nové funkce (2026-11-07 až 09, ověřeno vyhledáváním — u Astra AI ani Studify nejsou; zatím NEschváleno ke stavbě, uživatel vybírá):**
