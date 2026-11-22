@@ -120,6 +120,8 @@ Nakonec — peníze a vydání:
 - Limit zpráv ve Study Together: SQL `supabase/sql/study_together_ratelimit.sql` (20 zpráv/min, 10 sdílení/min) — **ROZHODNUTÍ UŽIVATELE 2026-10-21 a 2026-10-29: nedělat, nechat bez limitu počtu zpráv.** Appka: `postMessage` při chybě hází, chat vrátí text do pole.
 - Okno s Podmínkami/Zásadami/Licencemi (`LegalSheet`) i v Nastavení místo otevírání v prohlížeči. Ověřeno uživatelem 2026-10-21 — funguje.
 
+**SCHVÁLENO KE STAVBĚ (2026-11-22): „Po hodině“** — nahraješ hodinu + vyfotíš sešit → appka doplní, co chybí v zápisu (porovnání fotky s přepisem), označí „tohle bude v testu“ (učitelovy náznaky v přepisu) a udělá z toho kartičky. Ověřeno vyhledáváním: Astra AI ani Studify to nemají (jen hackathon prototypy / výzkum). Uživatel zároveň chtěl další návrhy — začít stavět až po nich.
+
 **Nápady na nové funkce (2026-11-07 až 09, ověřeno vyhledáváním — u Astra AI ani Studify nejsou; zatím NEschváleno ke stavbě, uživatel vybírá):**
 - **Rozcvička před hodinou** (DOPORUČENO) — rozvrh hodin v appce; 5 min před hodinou 2–3 otázky z minulé hodiny téhož předmětu; po hodině výzva vyfotit zápis → kartičky. Nikde nenalezeno.
 - **Vysvětlení od spolužáka** — při chybě v kartičce ukázat, jak to má ve sdílených poznámkách spolužák z místnosti Study Together. Nikde nenalezeno.
