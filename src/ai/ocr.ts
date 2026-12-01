@@ -60,3 +60,24 @@ export async function pickImages(useCamera: boolean): Promise<string[]> {
   }
   return urls;
 }
+
+// Víc fotek pro čtení textu (např. několik stran sešitu do testu).
+// Fotoaparát = jedna fotka, galerie = až 10 najednou. Stejná kvalita jako u
+// pickImageDataUrl (1600 px), aby šlo přečíst i drobné písmo.
+export async function pickImageDataUrls(useCamera: boolean): Promise<string[]> {
+  if (useCamera) {
+    const one = await pickImageDataUrl(true);
+    return one ? [one] : [];
+  }
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) throw new AIError(tr('ai.err.noPhotosPerm'));
+  const result = await ImagePicker.launchImageLibraryAsync({ quality: 0.7, allowsMultipleSelection: true, selectionLimit: 10 });
+  if (result.canceled || !result.assets?.length) return [];
+  const urls: string[] = [];
+  for (const asset of result.assets.slice(0, 10)) {
+    const manip = await manipulateAsync(asset.uri, [{ resize: { width: 1600 } }], { compress: 0.8, format: SaveFormat.JPEG, base64: true });
+    if (manip.base64) urls.push(`data:image/jpeg;base64,${manip.base64}`);
+  }
+  if (!urls.length) throw new AIError(tr('ai.err.photoProcess'));
+  return urls;
+}

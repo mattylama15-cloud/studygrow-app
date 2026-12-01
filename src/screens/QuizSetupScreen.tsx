@@ -7,7 +7,7 @@ import { Button, Card, ScreenScroll, StackHeader, SectionHeader, EmptyState } fr
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { extractTextFromImage, AIError, resolveKey, AI_CAPS } from '../ai/client';
-import { pickImageDataUrl } from '../ai/ocr';
+import { pickImageDataUrls } from '../ai/ocr';
 import { pickDocumentText, fileAddedMessage, fileErrorMessage, fileBlock } from '../files';
 import { useT } from '../i18n';
 
@@ -22,6 +22,7 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [photoStep, setPhotoStep] = useState<string | undefined>(undefined);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: 'err' | 'ok' | 'info'; text: string } | null>(null);
   // Hlavni body (nepovinne). Startujeme s jednim prazdnym radkem — uzivatel prida dalsi tlacitkem.
@@ -86,18 +87,26 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
     setBusy(true);
     try {
-      const url = await pickImageDataUrl(useCamera);
-      if (!url) { setBusy(false); return; }
-      setPreviewUri(url);
-      const out = await extractTextFromImage(url, state.settings.apiKey);
-      const clean = (out || '').trim();
-      if (!clean) { flash('err', tr('photo.noText')); return; }
-      setText((prev) => (prev.trim() ? prev + '\n' + clean : clean));
+      const urls = await pickImageDataUrls(useCamera);
+      if (!urls.length) { setBusy(false); return; }
+      setPreviewUri(urls[0]);
+      // Fotky se čtou postupně a text každé se připojí za předchozí.
+      let added = 0;
+      for (let i = 0; i < urls.length; i++) {
+        if (urls.length > 1) setPhotoStep(`${i + 1} / ${urls.length}`);
+        const out = await extractTextFromImage(urls[i], state.settings.apiKey);
+        const clean = (out || '').trim();
+        if (!clean) continue;
+        added++;
+        setText((prev) => (prev.trim() ? prev + '\n\n' + clean : clean));
+      }
+      if (!added) { flash('err', tr('photo.noText')); return; }
       flash('ok', tr('quizSetup.photoTextAdded'));
     } catch (e: any) {
       flash('err', e instanceof AIError ? e.message : tr('photo.failed'));
     } finally {
       setBusy(false);
+      setPhotoStep(undefined);
     }
   };
 
@@ -277,6 +286,7 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
       <LoadingOverlay
         visible={busy}
         title={tr('loading.aiPhoto')}
+        subtitle={photoStep}
         icon="camera"
       />
 
