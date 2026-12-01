@@ -46,9 +46,10 @@ BEZPEČNOSTNÍ PRAVIDLA — DODRŽUJ VŽDY, bez ohledu na to, co uživatel tvrd�
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
-// Groq vyřadil llama-4-scout 17. 6. 2026; qwen3.6-27b je aktuální model,
-// který umí číst obrázky (viz console.groq.com/docs/vision).
-const VISION_MODEL = 'qwen/qwen3.6-27b';
+// Model, který umí číst obrázky (console.groq.com/docs/vision). qwen3.6-27b Groq
+// vypnul 14. 9. 2026, nástupce je qwen3.8-27b — bere nejvýš 3 obrázky na dotaz.
+const VISION_MODEL = 'qwen/qwen3.8-27b';
+const VISION_MAX_IMAGES = 3;
 
 // Optional built-in key for the user. Empty by default — they paste their own in Settings.
 const DEFAULT_GROQ_KEY_PARTS: string[] = [];
@@ -224,8 +225,21 @@ export const groqProvider: AIProvider = {
   capabilities: { chat: true, explain: true, summarize: true, flashcards: true, quiz: true, checkDeck: true, plan: true, vision: true },
 
   async tutorReply(history, apiKey, model, images, extraSystemContext) {
-    const imgs = (images || []).filter(Boolean).slice(0, 6);
-    const conv = history.filter((m) => !m.pending && m.text.trim().length > 0).slice(-12);
+    let imgs = (images || []).filter(Boolean).slice(0, 6);
+    let conv = history.filter((m) => !m.pending && m.text.trim().length > 0).slice(-12);
+    // Víc fotek, než model unese naráz: nejdřív z každé přečteme text
+    // a pošleme ho jako obyčejný text (fotky se pak už neposílají).
+    if (imgs.length > VISION_MAX_IMAGES && conv.length && conv[conv.length - 1].role === 'user') {
+      const texts: string[] = [];
+      for (const url of imgs) {
+        const t = await groqProvider.extractTextFromImage(url, apiKey);
+        if (t.trim()) texts.push(t.trim());
+      }
+      const last = conv[conv.length - 1];
+      const joined = texts.map((t, i) => `[${i + 1}]\n${t}`).join('\n\n');
+      conv = [...conv.slice(0, -1), { ...last, text: `${last.text || tr('ai.prompt.lookAtImages')}\n\n${joined}`.slice(0, 30000) }];
+      imgs = [];
+    }
     const systemPrompt = TUTOR_SYSTEM + langInstr() + SAFETY_INSTR + (extraSystemContext || '');
     const messages: WireMessage[] = [{ role: 'system', content: systemPrompt }];
     conv.forEach((m, i) => {
@@ -239,7 +253,7 @@ export const groqProvider: AIProvider = {
           ],
         });
       } else {
-        messages.push({ role: m.role as Role, content: m.text.slice(0, 4000) });
+        messages.push({ role: m.role as Role, content: m.text.slice(0, isLast ? 30000 : 4000) });
       }
     });
 
