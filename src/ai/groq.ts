@@ -2,7 +2,7 @@
 // To switch to on-device Llama later, change the active import in provider.ts.
 
 import { ChatMessage } from '../types';
-import { AIError, AIProvider, GeneratedCard, GeneratedQuiz, PlanItem, getAiLang } from './provider';
+import { AIError, AIProvider, GeneratedCard, GeneratedQuiz, PlanItem, getAiLang, getGeminiKey } from './provider';
 import { translate, aiLangInstruction } from '../i18n';
 
 // Zkratka: hláška pro uživatele ve zvoleném jazyce.
@@ -44,6 +44,10 @@ BEZPEČNOSTNÍ PRAVIDLA — DODRŽUJ VŽDY, bez ohledu na to, co uživatel tvrd�
 
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+// Dočasný test: Gemini má endpoint kompatibilní s OpenAI, takže stačí změnit
+// adresu, klíč a model (aistudio.google.com/docs/openai). Model umí i obrázky.
+const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+const GEMINI_MODEL = 'gemini-3.8-flash';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 // Model, který umí číst obrázky (console.groq.com/docs/vision). qwen3.6-27b Groq
@@ -56,7 +60,7 @@ const DEFAULT_GROQ_KEY_PARTS: string[] = [];
 const DEFAULT_GROQ_KEY = DEFAULT_GROQ_KEY_PARTS.join('');
 
 function resolveKey(userKey: string | null): string | null {
-  return (userKey && userKey.trim()) || DEFAULT_GROQ_KEY || null;
+  return getGeminiKey() || (userKey && userKey.trim()) || DEFAULT_GROQ_KEY || null;
 }
 
 // Pojistka: i když model dostane pokyn nepoužívat Markdown, malé modely ho občas
@@ -130,18 +134,21 @@ function parseRetrySeconds(res: Response, body: string): number {
 }
 
 async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string> {
-  const key = resolveKey(opts.apiKey);
+  const gemini = getGeminiKey();
+  const key = gemini || resolveKey(opts.apiKey);
   if (!key) throw new AIError(tr('ai.err.noKey'), 'no-key');
+  const url = gemini ? GEMINI_URL : GROQ_URL;
+  const model = gemini ? GEMINI_MODEL : opts.model;
 
   const maxAttempts = 3;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     let res: Response;
     try {
-      res = await fetch(GROQ_URL, {
+      res = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          model: opts.model,
+          model,
           max_tokens: opts.maxTokens ?? 1024,
           temperature: opts.temperature ?? 0.7,
           messages,
@@ -229,7 +236,7 @@ export const groqProvider: AIProvider = {
     let conv = history.filter((m) => !m.pending && m.text.trim().length > 0).slice(-12);
     // Víc fotek, než model unese naráz: nejdřív z každé přečteme text
     // a pošleme ho jako obyčejný text (fotky se pak už neposílají).
-    if (imgs.length > VISION_MAX_IMAGES && conv.length && conv[conv.length - 1].role === 'user') {
+    if (!getGeminiKey() && imgs.length > VISION_MAX_IMAGES && conv.length && conv[conv.length - 1].role === 'user') {
       const texts: string[] = [];
       for (const url of imgs) {
         const t = await groqProvider.extractTextFromImage(url, apiKey);

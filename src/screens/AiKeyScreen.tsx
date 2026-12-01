@@ -21,6 +21,8 @@ export function AiKeyScreen() {
   const { settings } = state;
 
   const [apiKey, setApiKey] = useState(settings.apiKey || '');
+  const [gKey, setGKey] = useState(settings.geminiKey || '');
+  const saveGemini = (v: string) => { setGKey(v); updateSettings({ geminiKey: v.trim() || null }); };
   const [showKey, setShowKey] = useState(false);
   const [clipKey, setClipKey] = useState<string | null>(null); // key spotted in clipboard
   const [pasteMsg, setPasteMsg] = useState<string | null>(null);
@@ -113,6 +115,24 @@ export function AiKeyScreen() {
           <Button title={t('aikey.pasteFromClipboard')} icon="clipboard-outline" variant="secondary" onPress={pasteFromClipboard} />
           {pasteMsg ? <Text style={styles.pasteMsg}>{pasteMsg}</Text> : null}
           <Text style={styles.help}>{t('aikey.privacyHelp')}</Text>
+        </Card>
+
+        {/* Dočasný test Gemini — když je klíč zadaný, má přednost před Groqem */}
+        <Text style={styles.section}>{t('aikey.geminiTitle')}</Text>
+        <Card>
+          {!!gKey.trim() && (
+            <View style={[styles.statusRow, { backgroundColor: colors.primarySoft, marginTop: 0, marginBottom: spacing.sm }]}>
+              <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+              <Text style={[styles.statusText, { color: colors.primaryDark }]}>{t('aikey.geminiOn')}</Text>
+            </View>
+          )}
+          <View style={styles.keyRow}>
+            <TextInput value={gKey} onChangeText={saveGemini}
+              placeholder="AIza…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
+              autoCapitalize="none" autoCorrect={false} style={[styles.input, { flex: 1, minWidth: 0 }]} />
+          </View>
+          <Button title={t('aikey.geminiGet')} icon="open-outline" variant="secondary"
+            onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />
         </Card>
 
         <View style={styles.tipBox}>

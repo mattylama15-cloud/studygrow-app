@@ -3,7 +3,7 @@ import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Sett
 import { loadState, saveState } from '../storage';
 import { uid, todayKey, daysBetween } from '../utils';
 import { newCardSrs } from '../srs';
-import { DEFAULT_MODEL, setAiLang } from '../ai/client';
+import { DEFAULT_MODEL, setAiLang, setGeminiKey } from '../ai/client';
 import { translate } from '../i18n';
 
 // ---------- defaults & seed ----------
@@ -251,6 +251,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setAiLang(state.settings.lang ?? 'en');
   }, [state.settings.lang]);
+  useEffect(() => {
+    setGeminiKey(state.settings.geminiKey);
+  }, [state.settings.geminiKey]);
 
   const set = (updater: (s: AppState) => AppState) => dispatch({ type: 'set', updater });
 

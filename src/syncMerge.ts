@@ -3,7 +3,7 @@ import type { AppState } from './types';
 
 // Co se nahrává: bez citlivých a čistě lokálních věcí a bez fotek z chatu.
 export function toSyncable(s: AppState): Partial<AppState> {
-  const { apiKey, adminPassHash, ...settings } = s.settings;
+  const { apiKey, adminPassHash, geminiKey, ...settings } = s.settings;
   return {
     ...s,
     chat: [],
@@ -21,7 +21,7 @@ export function fromRemote(remote: Partial<AppState>, local: AppState): AppState
     ...local,
     ...remote,
     chat: [],
-    settings: { ...local.settings, ...(remote.settings ?? {}), apiKey: local.settings.apiKey, adminPassHash: local.settings.adminPassHash },
+    settings: { ...local.settings, ...(remote.settings ?? {}), apiKey: local.settings.apiKey, geminiKey: local.settings.geminiKey, adminPassHash: local.settings.adminPassHash },
   } as AppState;
 }
 

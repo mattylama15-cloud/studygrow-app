@@ -5,7 +5,6 @@
 
 import { Platform } from 'react-native';
 import { AIError, getAiLang } from './provider';
-import { resolveKey } from './client';
 import { translate } from '../i18n';
 
 const tr = (key: string, vars?: Record<string, string | number>) => translate(getAiLang(), key, vars);
@@ -16,7 +15,8 @@ const MODEL = 'whisper-large-v3-turbo';
 export const MAX_RECORD_MINUTES = 90;
 
 export async function transcribeAudio(uri: string, userKey: string | null): Promise<string> {
-  const key = resolveKey(userKey);
+  // Jen Groq — Gemini klíč tady neplatí.
+  const key = (userKey && userKey.trim()) || null;
   if (!key) throw new AIError(tr('ai.err.noKey'), 'no-key');
 
   const form = new FormData();

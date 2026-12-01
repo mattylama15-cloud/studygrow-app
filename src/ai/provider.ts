@@ -37,6 +37,15 @@ export function getAiLang(): Lang {
   return _aiLang;
 }
 
+// Dočasný test Gemini: klíč se zrcadlí z nastavení (jako jazyk výše).
+let _geminiKey: string | null = null;
+export function setGeminiKey(key: string | null | undefined) {
+  _geminiKey = key && key.trim() ? key.trim() : null;
+}
+export function getGeminiKey(): string | null {
+  return _geminiKey;
+}
+
 export type GeneratedCard = { front: string; back: string };
 
 export type GeneratedQuiz = {

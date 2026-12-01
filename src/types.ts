@@ -99,6 +99,8 @@ export type Lang = 'cs' | 'en' | 'de' | 'es';
 
 export type Settings = {
   apiKey: string | null;
+  /** Dočasný test: klíč Gemini (Google AI Studio). Když je zadaný, AI běží přes Gemini. */
+  geminiKey?: string | null;
   model: string;
   name: string | null;
   lang: Lang;
