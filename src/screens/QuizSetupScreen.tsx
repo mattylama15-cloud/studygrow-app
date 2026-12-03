@@ -25,8 +25,11 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const [photoStep, setPhotoStep] = useState<string | undefined>(undefined);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ kind: 'err' | 'ok' | 'info'; text: string } | null>(null);
-  // Hlavni body (nepovinne). Startujeme s jednim prazdnym radkem — uzivatel prida dalsi tlacitkem.
-  const [bullets, setBullets] = useState<string[]>(['']);
+  // Na co se zaměřit (nepovinné): volný pokyn pro AI + vzorová fotka (např. starý test).
+  const [focusText, setFocusText] = useState('');
+  const [refUri, setRefUri] = useState<string | null>(null);
+  const [refText, setRefText] = useState('');
+  const [refBusy, setRefBusy] = useState(false);
   // Vybrany pocet otazek: buď preset (5/10/15/20) nebo 'custom' + cislo.
   const [count, setCount] = useState<number>(10);
   const [customOpen, setCustomOpen] = useState(false);      // je pouzita vlastni hodnota (chip zeleny)
@@ -34,10 +37,29 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [customDraft, setCustomDraft] = useState('12');
 
-  const addBullet = () => setBullets((b) => [...b, '']);
-  const setBullet = (i: number, v: string) => setBullets((b) => b.map((x, k) => k === i ? v : x));
-  const removeBullet = (i: number) => setBullets((b) => b.length > 1 ? b.filter((_, k) => k !== i) : ['']);
-  const bulletsFocus = () => bullets.map((x) => x.trim()).filter(Boolean).map((x, i) => `${i + 1}. ${x}`).join('\n');
+  // Pokyn a text ze vzorové fotky jdou AI společně; značka [[REF]] odděluje vzor.
+  const buildFocus = () => {
+    const f = focusText.trim();
+    const r = refText.trim();
+    return r ? `${f}\n[[REF]]\n${r.slice(0, 4000)}` : f;
+  };
+  const removeRef = () => { setRefUri(null); setRefText(''); };
+  const attachRef = async () => {
+    if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
+    setRefBusy(true);
+    try {
+      const urls = await pickImageDataUrls(false);
+      if (!urls.length) return;
+      const out = ((await extractTextFromImage(urls[0], state.settings.apiKey)) || '').trim();
+      if (!out) { flash('err', tr('photo.noText')); return; }
+      setRefUri(urls[0]);
+      setRefText(out);
+    } catch (e: any) {
+      flash('err', e instanceof AIError ? e.message : tr('photo.failed'));
+    } finally {
+      setRefBusy(false);
+    }
+  };
   const effectiveCount = customOpen ? Math.max(1, Math.min(50, parseInt(customCount) || 10)) : count;
 
   const flash = (kind: 'err' | 'ok' | 'info', t: string) => {
@@ -49,14 +71,14 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
     const t = text.trim();
     if (t.length < 20) { flash('info', tr('quizSetup.needMoreText')); return; }
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-    nav.push('Quiz', { notebookId: params?.notebookId, source: t, title: tr('quizSetup.fromTextTitle'), count: effectiveCount, focus: bulletsFocus() });
+    nav.push('Quiz', { notebookId: params?.notebookId, source: t, title: tr('quizSetup.fromTextTitle'), count: effectiveCount, focus: buildFocus() });
   };
 
   const runNote = (noteId: string) => {
     const note = state.notes.find((n) => n.id === noteId);
     if (!note || note.body.trim().length < 20) { flash('info', tr('quizSetup.noteTooShort')); return; }
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-    nav.push('Quiz', { notebookId: params?.notebookId, source: note.body, title: note.title ? tr('quizSetup.namedTitle', { name: note.title }) : tr('quizSetup.fromNoteTitle'), count: effectiveCount, focus: bulletsFocus() });
+    nav.push('Quiz', { notebookId: params?.notebookId, source: note.body, title: note.title ? tr('quizSetup.namedTitle', { name: note.title }) : tr('quizSetup.fromNoteTitle'), count: effectiveCount, focus: buildFocus() });
   };
 
   const runDeck = (deckId: string) => {
@@ -162,31 +184,32 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
           <Button title={tr('quizSetup.photoOrGallery')} icon="attach" variant="secondary" small loading={busy || fileBusy} onPress={() => setPhotoOpen(true)} style={{ marginTop: spacing.sm }} />
         </Card>
 
-        {/* Hlavni body (nepovinne) — ocislovany seznam radku, uzivatel prida "+" */}
-        <SectionHeader title={tr('quizSetup.mainPoints')} />
-        <Text style={styles.helpText}>{tr('quizSetup.mainPointsHelp')}</Text>
-        <Card style={{ padding: 6, paddingHorizontal: 12 }}>
-          {bullets.map((b, i) => (
-            <View key={i} style={styles.bulletRow}>
-              <View style={styles.bulletNo}><Text style={styles.bulletNoText}>{i + 1}</Text></View>
-              <TextInput
-                value={b}
-                onChangeText={(v) => setBullet(i, v)}
-                placeholder={tr('quizSetup.bulletPlaceholder')}
-                placeholderTextColor={colors.textFaint}
-                style={styles.bulletInput}
-              />
-              {(bullets.length > 1 || b.trim().length > 0) && (
-                <Pressable onPress={() => removeBullet(i)} hitSlop={8}>
-                  <Ionicons name="close" size={16} color={colors.textFaint} />
-                </Pressable>
-              )}
+        {/* Na co se zaměřit — volný pokyn + vzorová fotka */}
+        <SectionHeader title={tr('quizSetup.focusTitle')} />
+        <Card>
+          <TextInput
+            value={focusText}
+            onChangeText={setFocusText}
+            multiline
+            placeholder={tr('quizSetup.focusPlaceholder')}
+            placeholderTextColor={colors.textFaint}
+            style={[styles.input, { minHeight: 84 }]}
+            textAlignVertical="top"
+          />
+          {refUri ? (
+            <View style={styles.refRow}>
+              <Image source={{ uri: refUri }} style={styles.refThumb} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.refTitle}>{tr('quizSetup.refAdded')}</Text>
+                <Text style={styles.refSub} numberOfLines={1}>{refText.replace(/\s+/g, ' ')}</Text>
+              </View>
+              <Pressable onPress={removeRef} hitSlop={8} accessibilityLabel={tr('quizSetup.refRemove')}>
+                <Ionicons name="close" size={18} color={colors.textMuted} />
+              </Pressable>
             </View>
-          ))}
-          <Pressable onPress={addBullet} style={styles.addBtnRow}>
-            <Ionicons name="add" size={16} color={colors.primary} />
-            <Text style={styles.addBtnText}>{tr('quizSetup.addBullet')}</Text>
-          </Pressable>
+          ) : AI_CAPS.vision ? (
+            <Button title={tr('quizSetup.refAttach')} icon="image-outline" variant="secondary" small loading={refBusy} onPress={attachRef} style={{ marginTop: spacing.sm }} />
+          ) : null}
         </Card>
 
         {/* Pocet otazek — chipy 5/10/15/20 + Vlastni */}
@@ -326,6 +349,10 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
 }
 
 const styles = StyleSheet.create({
+  refRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: spacing.sm, padding: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted },
+  refThumb: { width: 44, height: 44, borderRadius: 8, backgroundColor: colors.border },
+  refTitle: { fontSize: font.small, fontWeight: '600', color: colors.text },
+  refSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
   quickCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   quickIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.iconTint, alignItems: 'center', justifyContent: 'center' },
   quickTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
@@ -354,13 +381,6 @@ const styles = StyleSheet.create({
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md, lineHeight: font.small + 6 },
   busyOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', gap: 12 },
   busyText: { color: '#fff', fontWeight: '700', fontSize: font.body },
-  helpText: { fontSize: font.tiny, color: colors.textMuted, marginBottom: 8, marginTop: -4, lineHeight: 17 },
-  bulletRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 0.5, borderBottomColor: colors.border },
-  bulletNo: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  bulletNoText: { fontSize: 11, fontWeight: '700', color: colors.primaryDark },
-  bulletInput: { flex: 1, fontSize: font.small, color: colors.text, paddingVertical: 0 },
-  addBtnRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
-  addBtnText: { fontSize: font.small, fontWeight: '600', color: colors.primary },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, backgroundColor: 'transparent' },
   chipDashed: { borderStyle: 'dashed' },

@@ -304,15 +304,20 @@ Vrať až prověřenou verzi. Radši vrať méně kartiček než nepřesné.${la
   },
 
   async generateQuiz(source, count, apiKey, model, focus): Promise<GeneratedQuiz[]> {
-    const want = (focus || '').trim();
+    const [wantRaw, refRaw] = (focus || '').split('\n[[REF]]\n');
+    const want = (wantRaw || '').trim();
+    const ref = (refRaw || '').trim();
     const system = `Jsi nástroj, který tvoří kvízy s výběrem odpovědí. Vrať POUZE validní JSON pole.
 Každý prvek: {"question": "...", "options": ["A","B","C","D"], "answerIndex": 0, "explanation": "proč je to správně"}.
 Přesně 4 možnosti. answerIndex je 0-3. Žádný další text.
 DŮLEŽITÉ: Otázky, možnosti i vysvětlení piš VŽDY v jazyce podle instrukce níže, i když materiál obsahuje slova v jiném jazyce.${langInstr()}${SAFETY_INSTR}`;
     const focusBlock = want
-      ? `\n\nHLAVNÍ BODY, na které se ZAMĚŘ (uživatel je zadal ručně, jsou přednější než ostatní materiál):\n${want}`
+      ? `\n\nPOKYN UŽIVATELE — na co se zaměřit a jak mají otázky vypadat (má přednost před ostatním materiálem):\n${want}`
       : '';
-    const user = `Vytvoř ${count} kvízových otázek z tohoto materiálu/tématu.${focusBlock}\n\n"""${source.slice(0, 6000)}"""`;
+    const refBlock = ref
+      ? `\n\nVZOR (text přečtený z fotky, kterou uživatel přiložil, např. starý test). Napodob typ, obtížnost, styl a témata otázek ze vzoru, ale otázky nekopíruj doslova:\n\"\"\"${ref}\"\"\"`
+      : '';
+    const user = `Vytvoř ${count} kvízových otázek z tohoto materiálu/tématu.${focusBlock}${refBlock}\n\n"""${source.slice(0, 6000)}"""`;
     const raw = await callGroq(
       [{ role: 'system', content: system }, { role: 'user', content: user }],
       { apiKey, model, maxTokens: 2500, temperature: 0.5 }
