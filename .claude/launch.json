@@ -4,26 +4,26 @@
     {
       "name": "studygrow-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": [
-        "expo",
-        "start",
-        "--web",
-        "--port",
-        "8081"
-      ],
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
       "port": 8081
     },
     {
       "name": "legal-static",
       "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8090",
-        "--directory",
-        "legal"
-      ],
+      "runtimeArgs": ["-m", "http.server", "8090", "--directory", "legal"],
       "port": 8090
+    },
+    {
+      "name": "home5-navrhy",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "C:/Users/Matouš Pipek/AppData/Local/Temp/claude/s/886305412885/scratchpad/home5"],
+      "port": 8765
+    },
+    {
+      "name": "studygrow-web-redesign",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["expo", "start", "--web", "--port", "8082"],
+      "port": 8082
     }
   ]
 }
