@@ -11,7 +11,7 @@ import { ChatMessage, Lang } from '../types';
  * podle něj rozhoduje (např. jestli zkusit záložní model), zatímco `message` je
  * už přeložený text pro uživatele, na který se NIKDY nesmí spoléhat v logice.
  */
-export type AIErrorCode = 'no-key' | 'bad-key' | 'rate-limit' | 'network' | 'too-large' | 'http' | 'bad-output' | 'unsupported' | 'native-only';
+export type AIErrorCode = 'no-key' | 'bad-key' | 'rate-limit' | 'network' | 'timeout' | 'too-large' | 'http' | 'bad-output' | 'unsupported' | 'native-only';
 
 export class AIError extends Error {
   code?: AIErrorCode;

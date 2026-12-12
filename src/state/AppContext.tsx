@@ -107,6 +107,14 @@ function hydrateState(saved: Partial<AppState> | null): AppState {
     }];
   }
 
+  // Appka se zavřela dřív, než AI odpověděla → odpověď už nepřijde, tak to řekneme.
+  if (chatThreads.some((t) => t.messages.some((m) => m.pending))) {
+    chatThreads = chatThreads.map((t) => ({
+      ...t,
+      messages: t.messages.map((m) => (m.pending ? { ...m, pending: false, text: translate(lang, 'tutor.err.interrupted') } : m)),
+    }));
+  }
+
   const activeChatId = saved.activeChatId && chatThreads.some((t) => t.id === saved.activeChatId)
     ? saved.activeChatId
     : (chatThreads[0]?.id ?? null);
@@ -352,14 +360,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       return { ...s, chatThreads: threads.map((t) => (t.id === active!.id ? updated : t)), activeChatId: activeId };
     }),
-    updateChat: (id, patch) => set((s) => {
-      const activeId = s.activeChatId;
-      if (!activeId) return s;
-      return {
-        ...s,
-        chatThreads: s.chatThreads.map((t) => t.id !== activeId ? t : { ...t, messages: t.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
-      };
-    }),
+    // Hledá ve všech konverzacích — uživatel mohl mezitím otevřít jinou.
+    updateChat: (id, patch) => set((s) => ({
+      ...s,
+      chatThreads: s.chatThreads.map((t) => !t.messages.some((m) => m.id === id) ? t
+        : { ...t, messages: t.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
+    })),
     clearChat: () => set((s) => {
       // Wipes the ACTIVE thread's messages and keeps the thread shell (so user stays on it).
       const activeId = s.activeChatId;

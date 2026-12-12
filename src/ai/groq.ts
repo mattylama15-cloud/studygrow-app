@@ -54,6 +54,8 @@ const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 // vypnul 14. 9. 2026, nástupce je qwen3.8-27b — bere nejvýš 3 obrázky na dotaz.
 const VISION_MODEL = 'qwen/qwen3.8-27b';
 const VISION_MAX_IMAGES = 3;
+// Záloha chatu. Dřívější llama-3.3-70b-versatile Groq vypnul 16. 8. 2026.
+const FALLBACK_MODEL = VISION_MODEL;
 
 // Optional built-in key for the user. Empty by default — they paste their own in Settings.
 const DEFAULT_GROQ_KEY_PARTS: string[] = [];
@@ -118,7 +120,11 @@ function cleanOcr(text: string): string {
 
 type Role = 'system' | 'user' | 'assistant';
 type WireMessage = { role: Role; content: any };
-type CallOpts = { apiKey: string | null; model: string; maxTokens?: number; temperature?: number };
+/** Jak dlouho čekat na odpověď serveru. Bez limitu by „píše…“ mohlo svítit donekonečna. */
+const TIMEOUT_MS = 60_000;
+const CHAT_TIMEOUT_MS = 30_000;
+
+type CallOpts = { timeoutMs?: number; apiKey: string | null; model: string; maxTokens?: number; temperature?: number };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -143,9 +149,13 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
   const maxAttempts = 3;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     let res: Response;
+    const abort = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; abort.abort(); }, opts.timeoutMs ?? TIMEOUT_MS);
     try {
       res = await fetch(url, {
         method: 'POST',
+        signal: abort.signal,
         headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model,
@@ -155,13 +165,15 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
         }),
       });
     } catch {
-      throw new AIError(tr('ai.err.network'), 'network');
+      clearTimeout(timer);
+      throw timedOut ? new AIError(tr('ai.err.timeout'), 'timeout') : new AIError(tr('ai.err.network'), 'network');
     }
 
     if (!res.ok) {
       let detail = '';
       try { const body = await res.json(); detail = body?.error?.message || JSON.stringify(body); }
       catch { detail = await res.text().catch(() => ''); }
+      clearTimeout(timer);
       if (res.status === 401) throw new AIError(tr('ai.err.badKey'), 'bad-key');
       if (res.status === 429) {
         const wait = parseRetrySeconds(res, detail);
@@ -174,7 +186,11 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
       throw new AIError(tr('ai.err.http', { status: res.status, detail }), 'http');
     }
 
-    const data = await res.json();
+    // Limit platí i pro stahování odpovědi, ne jen pro navázání spojení.
+    let data: any;
+    try { data = await res.json(); }
+    catch { throw timedOut ? new AIError(tr('ai.err.timeout'), 'timeout') : new AIError(tr('ai.err.empty'), 'bad-output'); }
+    finally { clearTimeout(timer); }
     let text = (data?.choices?.[0]?.message?.content ?? '').toString();
     text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^\s*<\/?think>\s*/gi, '').trim();
     if (!text) throw new AIError(tr('ai.err.empty'), 'bad-output');
@@ -266,12 +282,12 @@ export const groqProvider: AIProvider = {
 
     if (imgs.length) return callGroq(messages, { apiKey, model: VISION_MODEL, maxTokens: 2048, temperature: 0.3 });
     try {
-      return await callGroq(messages, { apiKey, model, maxTokens: 1500, temperature: 0.6 });
+      return await callGroq(messages, { apiKey, model, maxTokens: 1500, temperature: 0.6, timeoutMs: CHAT_TIMEOUT_MS });
     } catch (e) {
       // Na záložní model přepínáme jen u chyb modelu — u klíče/limitu nemá smysl.
       // Rozhoduje jazykově nezávislý kód, NE text hlášky (ta je přeložená).
-      if (e instanceof AIError && (e.code === 'no-key' || e.code === 'bad-key' || e.code === 'rate-limit')) throw e;
-      return await callGroq(messages, { apiKey, model: 'llama-3.3-70b-versatile', maxTokens: 1024, temperature: 0.6 });
+      if (e instanceof AIError && (e.code === 'no-key' || e.code === 'bad-key' || e.code === 'rate-limit' || e.code === 'timeout')) throw e;
+      return await callGroq(messages, { apiKey, model: FALLBACK_MODEL, maxTokens: 2048, temperature: 0.6, timeoutMs: CHAT_TIMEOUT_MS });
     }
   },
 
