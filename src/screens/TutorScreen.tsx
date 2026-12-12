@@ -10,9 +10,8 @@ import { useNav } from '../navigation/Navigator';
 import { HorizontalScroll, useSwipeGuard } from '../navigation/swipe';
 import { tutorReply, AIError, resolveKey, AI_CAPS } from '../ai/client';
 import { pickImages } from '../ai/ocr';
-import { pickDocumentText, fileErrorMessage, type ImportedFile } from '../files';
+import { pickDocumentText, fileErrorMessage, type ImportedFile, fileLength, FILE_LABEL } from '../files';
 
-const countKey = (base: string, n: number) => `${base}${n === 1 ? 1 : n >= 2 && n <= 4 ? 2 : 5}`;
 import { Markdown } from '../components/Markdown';
 import { uid } from '../utils';
 import { ChatMessage } from '../types';
@@ -69,7 +68,7 @@ export function TutorScreen() {
     }
   };
 
-  // Přiložený PDF / PowerPoint: text se posílá AI jako podklad, dokud ho uživatel neodebere.
+  // Přiložený PDF / PowerPoint / Word: text se posílá AI jako podklad, dokud ho uživatel neodebere.
   const [doc, setDoc] = useState<ImportedFile | null>(null);
   const pickFile = async () => {
     setChooserOpen(false);
@@ -268,12 +267,12 @@ export function TutorScreen() {
         <View style={styles.docWrap}>
           <View style={[styles.docCard, styles.raised]}>
             <LinearGradient colors={colors.tile} style={styles.rowIcon}>
-              <Ionicons name={doc.kind === 'pdf' ? 'document-text-outline' : 'easel-outline'} size={19} color={colors.primary} />
+              <Ionicons name={doc.kind === 'pptx' ? 'easel-outline' : 'document-text-outline'} size={19} color={colors.primary} />
             </LinearGradient>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={styles.docName} numberOfLines={1}>{doc.name}</Text>
               <Text style={styles.docMeta} numberOfLines={1}>
-                {doc.kind === 'pdf' ? 'PDF' : 'PowerPoint'} · {tr(countKey(doc.kind === 'pdf' ? 'file.pages' : 'file.slides', doc.count), { n: doc.count })}
+                {FILE_LABEL[doc.kind]} · {fileLength(tr, doc)}
               </Text>
             </View>
             <Pressable onPress={() => setDoc(null)} hitSlop={10} accessibilityLabel={tr('common.delete')}>

@@ -12,7 +12,7 @@ import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { generateFlashcards, summarizeToNotes, AIError, resolveKey, extractTextFromImage, AI_CAPS } from '../ai/client';
 import { pickImageDataUrl } from '../ai/ocr';
-import { pickDocumentText, fileAddedMessage, fileErrorMessage } from '../files';
+import { pickDocumentText, fileAddedMessage, fileErrorMessage, fileLength } from '../files';
 import { Markdown } from '../components/Markdown';
 import { useT } from '../i18n';
 import type { Note, NoteFile } from '../types';
@@ -94,7 +94,7 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
   const files = note.files ?? [];
   const words = body.trim() ? body.trim().split(/\s+/).length : 0;
 
-  // PDF / PowerPoint: text se přečte v zařízení a připojí na konec poznámky.
+  // PDF / PowerPoint / Word: text se přečte v zařízení a připojí na konec poznámky.
   const runFile = async () => {
     setPhotoChooserOpen(false);
     setBusy('file');
@@ -196,12 +196,12 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
             {files.length > 0 && (
               <View style={styles.fileRow}>
                 {files.map((f, i) => {
-                  const c = f.kind === 'pdf' ? colors.danger : colors.amber;
+                  const c = f.kind === 'pdf' ? colors.danger : f.kind === 'pptx' ? colors.amber : colors.primary;
                   return (
-                    <View key={i} style={[styles.fileChip, { backgroundColor: f.kind === 'pdf' ? colors.dangerSoft : colors.amberSoft }]}>
-                      <Ionicons name={f.kind === 'pdf' ? 'document-text-outline' : 'easel-outline'} size={13} color={c} />
+                    <View key={i} style={[styles.fileChip, { backgroundColor: f.kind === 'pdf' ? colors.dangerSoft : f.kind === 'pptx' ? colors.amberSoft : colors.primarySoft }]}>
+                      <Ionicons name={f.kind === 'pptx' ? 'easel-outline' : 'document-text-outline'} size={13} color={c} />
                       <Text style={[styles.fileChipText, { color: c }]} numberOfLines={1}>
-                        {f.name} · {tr(countKey(f.kind === 'pdf' ? 'file.pages' : 'file.slides', f.count), { n: f.count })}
+                        {f.name} · {fileLength(tr, f)}
                       </Text>
                     </View>
                   );

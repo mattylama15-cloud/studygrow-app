@@ -49,12 +49,12 @@ export type Note = {
   title: string;
   body: string;
   updatedAt: number;
-  files?: NoteFile[];   // přidané PDF / PowerPointy (jen štítek, text je v body)
+  files?: NoteFile[];   // přidané PDF / PowerPointy / Wordy (jen štítek, text je v body)
   summary?: string;     // shrnutí od AI (Markdown), záložka „Shrnutí“ — mimo text poznámky
   summaryAt?: number;
 };
 
-export type NoteFile = { name: string; kind: 'pdf' | 'pptx'; count: number };
+export type NoteFile = { name: string; kind: 'pdf' | 'pptx' | 'docx'; count: number };
 
 export type FocusSession = {
   id: string;
