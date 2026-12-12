@@ -1,14 +1,14 @@
 // Nahrání přednášky: nahraje zvuk, převede řeč na text a vloží ho do poznámky.
 // Z poznámky pak jde udělat kartičky, test nebo shrnutí stávajícími nástroji.
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Modal } from 'react-native';
-import { Icon as Ionicons } from '../components/Icon';
+import { View, Text, StyleSheet } from 'react-native';
 import {
   useAudioRecorder, useAudioRecorderState, RecordingPresets,
   requestRecordingPermissionsAsync, setAudioModeAsync, RecordingOptions,
 } from 'expo-audio';
-import { colors, font, radius, spacing } from '../theme';
+import { colors } from '../theme';
 import { StackHeader, Button } from '../components/ui';
+import { Dialog } from '../components/NotebookUI';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -114,7 +114,7 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
   const live = phase === 'recording' || phase === 'paused';
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StackHeader title={t('record.title')} onBack={leave} />
       <View style={styles.body}>
         <View style={styles.statusRow}>
@@ -126,7 +126,6 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
         <Text style={styles.clock}>{clock(elapsed)}</Text>
         <Text style={styles.limit}>{t('record.limit', { n: MAX_RECORD_MINUTES })}</Text>
 
-
         {err && <Text style={styles.err}>{err}</Text>}
 
         <View style={{ flex: 1 }} />
@@ -135,53 +134,30 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
           <Button title={t('record.start')} icon="mic" onPress={start} />
         ) : (
           <View style={styles.controls}>
-            <Pressable onPress={phase === 'recording' ? pause : resume} style={styles.roundBtn}
-              accessibilityRole="button" accessibilityLabel={phase === 'recording' ? t('record.pause') : t('record.resume')}>
-              <Ionicons name={phase === 'recording' ? 'pause' : 'mic'} size={24} color={colors.text} />
-              <Text style={styles.roundLbl}>{phase === 'recording' ? t('record.pause') : t('record.resume')}</Text>
-            </Pressable>
-            <Pressable onPress={finish} style={[styles.roundBtn, styles.stopBtn]}
-              accessibilityRole="button" accessibilityLabel={t('record.stop')}>
-              <Ionicons name="stop" size={24} color="#fff" />
-              <Text style={[styles.roundLbl, { color: '#fff' }]}>{t('record.stop')}</Text>
-            </Pressable>
+            <Button title={phase === 'recording' ? t('record.pause') : t('record.resume')} icon={phase === 'recording' ? 'pause' : 'play'}
+              variant="secondary" onPress={phase === 'recording' ? pause : resume} style={{ flex: 1 }} />
+            <Button title={t('record.stop')} icon="stop" variant="danger" onPress={finish} style={{ flex: 1 }} />
           </View>
         )}
       </View>
 
       <LoadingOverlay visible={phase === 'working'} title={t('record.transcribing')} icon="mic" />
 
-      <Modal visible={confirmLeave} transparent animationType="fade" onRequestClose={() => setConfirmLeave(false)}>
-        <Pressable style={styles.modalBg} onPress={() => setConfirmLeave(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.sheetTitle}>{t('record.discardTitle')}</Text>
-            <Text style={styles.sheetSub}>{t('record.discardSub')}</Text>
-            <Button title={t('record.discard')} icon="trash" variant="secondary" onPress={discard} />
-            <View style={{ height: 8 }} />
-            <Button title={t('record.keep')} onPress={() => setConfirmLeave(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <Dialog visible={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('record.discardTitle')} sub={t('record.discardSub')}>
+        <Button title={t('record.discard')} variant="danger" onPress={discard} />
+        <Button title={t('record.keep')} variant="secondary" onPress={() => setConfirmLeave(false)} />
+      </Dialog>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, padding: spacing.lg, paddingBottom: spacing.xl },
-  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: spacing.xl },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
-  status: { fontSize: font.small, color: colors.textMuted, fontWeight: '600' },
-  clock: { fontSize: 48, fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: spacing.sm, fontVariant: ['tabular-nums'] },
-  limit: { fontSize: font.tiny, color: colors.textFaint, textAlign: 'center', marginTop: 2 },
-  hintCard: { flexDirection: 'row', gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.xl },
-  hint: { flex: 1, fontSize: font.small, color: colors.textMuted, lineHeight: 20 },
-  err: { color: colors.danger, fontSize: font.small, textAlign: 'center', marginTop: spacing.md },
-  controls: { flexDirection: 'row', gap: spacing.md },
-  roundBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 14, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  stopBtn: { backgroundColor: colors.danger, borderColor: colors.danger },
-  roundLbl: { fontSize: font.small, fontWeight: '600', color: colors.text },
-  modalBg: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'center', padding: spacing.lg },
-  sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg },
-  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
-  sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 4, marginBottom: spacing.md },
+  body: { flex: 1, paddingHorizontal: 16, paddingBottom: 20 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 110 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.danger },
+  status: { fontSize: 15, color: colors.textMuted },
+  clock: { fontSize: 64, fontWeight: '300', color: colors.text, textAlign: 'center', letterSpacing: -2, marginTop: 6, fontVariant: ['tabular-nums'] },
+  limit: { fontSize: 13, color: colors.textMuted, textAlign: 'center' },
+  err: { color: colors.danger, fontSize: 14, textAlign: 'center', marginTop: 16, marginHorizontal: 16, lineHeight: 19 },
+  controls: { flexDirection: 'row', gap: 10 },
 });

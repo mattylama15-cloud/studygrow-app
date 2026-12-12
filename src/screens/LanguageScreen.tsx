@@ -1,21 +1,21 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, useColorScheme } from 'react-native';
-import { Icon as Ionicons } from '../components/Icon';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../state/AppContext';
 import { useT } from '../i18n';
-import { Flag } from '../components/LangToggle';
+import { colors, shadow } from '../theme';
+import { Button } from '../components/ui';
 import type { Lang } from '../types';
-
-const BRAND = '#15803D';
-const BRAND_DARK = '#4ADE80';
 
 // Názvy jazyků se záměrně nepřekládají — každý je ve svém jazyce,
 // aby ho uživatel poznal, i když zrovna appce nerozumí.
-const LANGS: { code: Lang; name: string }[] = [
-  { code: 'en', name: 'English' },
-  { code: 'cs', name: 'Čeština' },
-  { code: 'de', name: 'Deutsch' },
-  { code: 'es', name: 'Español' },
+// Místo barevných vlajek zkratka země v dlaždici (jedna barva appky).
+const LANGS: { code: Lang; name: string; cc: string }[] = [
+  { code: 'en', name: 'English', cc: 'GB' },
+  { code: 'cs', name: 'Čeština', cc: 'CZ' },
+  { code: 'de', name: 'Deutsch', cc: 'DE' },
+  { code: 'es', name: 'Español', cc: 'ES' },
 ];
 
 type Props = { onDone: () => void };
@@ -24,25 +24,17 @@ type Props = { onDone: () => void };
 export function LanguageScreen({ onDone }: Props) {
   const { state, updateSettings } = useApp();
   const { t } = useT();
-  const dark = useColorScheme() === 'dark';
   const current = state.settings.lang;
-
-  const bg          = dark ? '#0C0F14' : '#FBFBF9';
-  const card        = dark ? '#151A21' : '#FFFFFF';
-  const border      = dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)';
-  const textPrimary = dark ? '#FFFFFF' : '#14171C';
-  const textMuted   = dark ? 'rgba(255,255,255,0.55)' : '#5B6068';
-  const accent      = dark ? BRAND_DARK : BRAND;
 
   const finish = () => { updateSettings({ langChosen: true }); onDone(); };
 
   return (
-    <View style={[styles.root, { backgroundColor: bg }]}>
+    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.title, { color: textPrimary }]}>{t('langPick.title')}</Text>
+        <Text style={styles.title}>{t('langPick.title')}</Text>
 
-        <View style={{ marginTop: 22, gap: 10 }}>
-          {LANGS.map((l) => {
+        <View style={[styles.group, styles.raised]}>
+          {LANGS.map((l, i) => {
             const active = l.code === current;
             return (
               <Pressable
@@ -50,37 +42,40 @@ export function LanguageScreen({ onDone }: Props) {
                 onPress={() => updateSettings({ lang: l.code })}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.row,
-                  { backgroundColor: card, borderColor: active ? accent : border, borderWidth: active ? 1.5 : 0.5, opacity: pressed ? 0.85 : 1 },
-                ]}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}
               >
-                <Flag lang={l.code} size={28} />
-                <Text style={[styles.rowText, { color: textPrimary }]}>{l.name}</Text>
-                {active && <Ionicons name="checkmark" size={20} color={accent} />}
+                <LinearGradient colors={colors.tile} style={styles.tile}>
+                  <Text style={styles.code}>{l.cc}</Text>
+                </LinearGradient>
+                <View style={[styles.rowBody, i < LANGS.length - 1 && styles.rowSep]}>
+                  <Text style={styles.rowText}>{l.name}</Text>
+                  {active
+                    ? <View style={[styles.radio, { backgroundColor: colors.primary }]}><View style={styles.radioDot} /></View>
+                    : <View style={[styles.radio, { backgroundColor: colors.bgAlt }]} />}
+                </View>
               </Pressable>
             );
           })}
         </View>
 
-        <Pressable
-          onPress={finish}
-          style={({ pressed }) => [styles.cta, { backgroundColor: BRAND, opacity: pressed ? 0.9 : 1 }]}
-        >
-          <Text style={styles.ctaText}>{t('common.continue')}</Text>
-        </Pressable>
+        <Button title={t('common.continue')} onPress={finish} style={{ marginTop: 'auto' }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  scroll: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 40, paddingBottom: 26 },
-  title: { fontSize: 26, fontWeight: '600', letterSpacing: -0.5 },
-  sub: { fontSize: 14, lineHeight: 20, marginTop: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14 },
-  rowText: { flex: 1, fontSize: 15, fontWeight: '500' },
-  cta: { marginTop: 'auto', paddingVertical: 16, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: '#fff', fontSize: 15, fontWeight: '600', letterSpacing: 0.2 },
+  root: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 30, paddingBottom: 20 },
+  title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5, color: colors.text },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  group: { borderRadius: 16, overflow: 'hidden', marginTop: 20, marginBottom: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, minHeight: 46 },
+  tile: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  code: { fontSize: 11, fontWeight: '700', color: colors.textMuted, letterSpacing: 0.3 },
+  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14, minHeight: 46 },
+  rowSep: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  rowText: { flex: 1, fontSize: 17, color: colors.text, letterSpacing: -0.4 },
+  radio: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.onPrimary },
 });

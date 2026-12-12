@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Icon as Ionicons } from './Icon';
-import { colors, font, radius, spacing } from '../theme';
+import { colors } from '../theme';
 import { useOnline } from '../hooks';
 import { useT } from '../i18n';
 
@@ -14,7 +14,7 @@ export function OfflineBanner() {
   if (online) return null;
   return (
     <View style={styles.wrap}>
-      <Ionicons name="cloud-offline-outline" size={14} color="#fff" />
+      <Ionicons name="cloud-offline-outline" size={16} color={colors.danger} />
       <Text style={styles.text}>{t('common.offline')}</Text>
     </View>
   );
@@ -23,10 +23,10 @@ export function OfflineBanner() {
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: colors.danger,
-    paddingHorizontal: spacing.md, paddingVertical: 8,
-    borderRadius: radius.md,
-    marginHorizontal: spacing.lg, marginTop: 8,
+    backgroundColor: colors.dangerSoft,
+    paddingHorizontal: 14, paddingVertical: 10,
+    borderRadius: 12,
+    marginHorizontal: 16, marginTop: 8,
   },
-  text: { flex: 1, fontSize: font.small, color: '#fff', fontWeight: '600' },
+  text: { flex: 1, fontSize: 13, color: colors.danger, fontWeight: '600' },
 });

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Modal, Image } from 'react-native';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { Icon as Ionicons } from '../components/Icon';
-import { colors, font, radius, spacing } from '../theme';
-import { Button, Card, ScreenScroll, StackHeader, SectionHeader, EmptyState } from '../components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, radius, spacing, shadow } from '../theme';
+import { Button, Field, ScreenScroll, StackHeader, SectionHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { extractTextFromImage, AIError, resolveKey, AI_CAPS } from '../ai/client';
@@ -132,6 +133,9 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
     }
   };
 
+  const deckCount = (n: number) => tr(n === 1 ? 'quizSetup.cards.one' : n < 5 ? 'quizSetup.cards.few' : 'quizSetup.cards.many', { n });
+  const notesShown = state.notes.slice(0, 8);
+
   return (
     <View style={{ flex: 1 }}>
       <StackHeader
@@ -141,61 +145,51 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
           <Pressable
             onPress={() => nav.push('SavedQuizzes')}
             hitSlop={8}
-            style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', position: 'relative' }}
+            accessibilityRole="button"
+            accessibilityLabel={tr('savedQuizzes.title')}
+            style={styles.iconBtn}
           >
-            <Ionicons name="list" size={18} color={colors.text} />
+            <Ionicons name="list" size={20} color={colors.primary} />
             {state.savedQuizzes.length > 0 && (
-              <View style={{ position: 'absolute', top: -3, right: -3, backgroundColor: colors.primary, minWidth: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 }}>
-                <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>{state.savedQuizzes.length}</Text>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{state.savedQuizzes.length}</Text>
               </View>
             )}
           </Pressable>
         }
       />
-      <ScreenScroll>
-        <View style={styles.hero}>
-          <View style={styles.heroIcon}><Ionicons name="help-circle-outline" size={30} color={colors.textFaint} /></View>
-          <Text style={styles.heroTitle}>{tr('quizSetup.heroTitle')}</Text>
-        </View>
+      <ScreenScroll contentStyle={{ paddingTop: 0 }}>
+        <Text style={styles.lt}>{tr('quizSetup.heroTitle')}</Text>
 
         {AI_CAPS.quiz && (
-          <Pressable onPress={() => nav.push('QuickCheck')} style={styles.quickCard} accessibilityRole="button">
-            <View style={styles.quickIcon}><Ionicons name="flash" size={20} color={colors.primary} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.quickTitle}>{tr('quickCheck.entryTitle')}</Text>
-              <Text style={styles.quickSub}>{tr('quickCheck.entrySub')}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
-          </Pressable>
+          <View style={[styles.group, styles.raised, { marginTop: 12 }]}>
+            <Pressable onPress={() => nav.push('QuickCheck')} accessibilityRole="button"
+              style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}>
+              <LinearGradient colors={colors.tile} style={styles.rowIcon}>
+                <Ionicons name="flash-outline" size={19} color={colors.primary} />
+              </LinearGradient>
+              <View style={styles.rowBody}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>{tr('quickCheck.entryTitle')}</Text>
+                  <Text style={styles.rowSub} numberOfLines={1}>{tr('quickCheck.entrySub')}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+              </View>
+            </Pressable>
+          </View>
         )}
 
         {AI_CAPS.quiz && (<>
         <SectionHeader title={tr('quizSetup.ownTextOrPhoto')} />
-        <Card>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            multiline
-            placeholder={tr('quizSetup.textPlaceholder')}
-            placeholderTextColor={colors.textFaint}
-            style={styles.input}
-            textAlignVertical="top"
-          />
-          <Button title={tr('quizSetup.photoOrGallery')} icon="attach" variant="secondary" small loading={busy || fileBusy} onPress={() => setPhotoOpen(true)} style={{ marginTop: spacing.sm }} />
-        </Card>
+        <View style={[styles.card, styles.raised]}>
+          <Field value={text} onChangeText={setText} multiline placeholder={tr('quizSetup.textPlaceholder')} />
+          <Button title={tr('quizSetup.photoOrGallery')} icon="attach" variant="ghost" small loading={busy || fileBusy} onPress={() => setPhotoOpen(true)} style={styles.ghostBtn} />
+        </View>
 
         {/* Na co se zaměřit — volný pokyn + vzorová fotka */}
         <SectionHeader title={tr('quizSetup.focusTitle')} />
-        <Card>
-          <TextInput
-            value={focusText}
-            onChangeText={setFocusText}
-            multiline
-            placeholder={tr('quizSetup.focusPlaceholder')}
-            placeholderTextColor={colors.textFaint}
-            style={[styles.input, { minHeight: 84 }]}
-            textAlignVertical="top"
-          />
+        <View style={[styles.card, styles.raised]}>
+          <Field value={focusText} onChangeText={setFocusText} multiline placeholder={tr('quizSetup.focusPlaceholder')} style={{ minHeight: 92 }} />
           {refUri ? (
             <View style={styles.refRow}>
               <Image source={{ uri: refUri }} style={styles.refThumb} />
@@ -208,9 +202,9 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
               </Pressable>
             </View>
           ) : AI_CAPS.vision ? (
-            <Button title={tr('quizSetup.refAttach')} icon="image-outline" variant="secondary" small loading={refBusy} onPress={attachRef} style={{ marginTop: spacing.sm }} />
+            <Button title={tr('quizSetup.refAttach')} icon="image-outline" variant="ghost" small loading={refBusy} onPress={attachRef} style={styles.ghostBtn} />
           ) : null}
-        </Card>
+        </View>
 
         {/* Pocet otazek — chipy 5/10/15/20 + Vlastni */}
         <SectionHeader title={tr('quizSetup.howMany')} />
@@ -218,60 +212,73 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
           {COUNT_PRESETS.map((n) => {
             const active = !customOpen && count === n;
             return (
-              <Pressable key={n} onPress={() => { setCustomOpen(false); setCount(n); }} style={[styles.chip, active && styles.chipActive]}>
+              <Pressable key={n} onPress={() => { setCustomOpen(false); setCount(n); }} style={[styles.chip, active && styles.chipActive]}
+                accessibilityRole="radio" accessibilityState={{ checked: active }}>
                 <Text style={[styles.chipText, active && styles.chipTextActive]}>{n}</Text>
               </Pressable>
             );
           })}
           <Pressable
             onPress={() => { setCustomDraft(customCount); setCustomModalOpen(true); }}
-            style={[styles.chip, styles.chipDashed, customOpen && styles.chipActive]}
+            style={[styles.chip, customOpen ? styles.chipActive : styles.chipDashed]}
+            accessibilityRole="radio" accessibilityState={{ checked: customOpen }}
           >
-            <Text style={[styles.chipText, customOpen && styles.chipTextActive]}>
+            <Text style={[styles.chipText, !customOpen && { color: colors.textMuted }, customOpen && styles.chipTextActive]}>
               {customOpen ? customCount : tr('quizSetup.custom')}
             </Text>
           </Pressable>
         </View>
 
-        <Button title={tr('quizSetup.create')} icon="sparkles" onPress={runText} disabled={text.trim().length < 20} style={{ marginTop: spacing.lg }} />
+        <Button title={tr('quizSetup.create')} onPress={runText} disabled={text.trim().length < 20} style={{ marginTop: 24 }} />
         </>)}
 
         {AI_CAPS.quiz && state.notes.length > 0 && (
           <>
             <SectionHeader title={tr('quizSetup.fromNotes')} />
-            {state.notes.slice(0, 8).map((n) => (
-              <Card key={n.id} style={{ marginBottom: 8 }} onPress={() => runNote(n.id)}>
-                <View style={styles.row}>
-                  <View style={styles.noteIcon}><Ionicons name="document-text-outline" size={18} color={colors.accent} /></View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rowTitle} numberOfLines={1}>{n.title || tr('note.untitled')}</Text>
-                    <Text style={styles.rowSub}>{tr('quizSetup.words', { n: Math.max(1, n.body.split(/\s+/).length) })}</Text>
+            <View style={[styles.group, styles.raised]}>
+              {notesShown.map((n, i) => (
+                <Pressable key={n.id} onPress={() => runNote(n.id)} accessibilityRole="button"
+                  style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}>
+                  <LinearGradient colors={colors.tile} style={styles.rowIcon}>
+                    <Ionicons name="document-text-outline" size={19} color={colors.primary} />
+                  </LinearGradient>
+                  <View style={[styles.rowBody, i < notesShown.length - 1 && styles.rowSep]}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>{n.title || tr('note.untitled')}</Text>
+                      <Text style={styles.rowSub} numberOfLines={1}>{tr('quizSetup.words', { n: Math.max(1, n.body.split(/\s+/).length) })}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
                   </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
-                </View>
-              </Card>
-            ))}
+                </Pressable>
+              ))}
+            </View>
           </>
         )}
 
         {state.decks.length > 0 && (
           <>
             <SectionHeader title={tr('quizSetup.fromDeck')} />
-            {state.decks.map((d) => {
-              const count = state.cards.filter((c) => c.deckId === d.id).length;
-              return (
-                <Card key={d.id} style={{ marginBottom: 8 }} onPress={() => runDeck(d.id)}>
-                  <View style={styles.row}>
-                    <View style={[styles.deckIcon, { backgroundColor: d.color + '22' }]}><Text style={{ fontSize: 18 }}>{d.emoji}</Text></View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rowTitle} numberOfLines={1}>{d.title}</Text>
-                      <Text style={styles.rowSub}>{tr(count === 1 ? 'quizSetup.cards.one' : count < 5 ? 'quizSetup.cards.few' : 'quizSetup.cards.many', { n: count })}{d.subject ? ` · ${d.subject}` : ''}</Text>
+            <View style={[styles.group, styles.raised]}>
+              {state.decks.map((d, i) => {
+                const count = state.cards.filter((c) => c.deckId === d.id).length;
+                return (
+                  <Pressable key={d.id} onPress={() => runDeck(d.id)} accessibilityRole="button"
+                    style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}>
+                    {/* barva balíčku zvolená uživatelem, místo emoji první písmeno */}
+                    <LinearGradient colors={colors.tile} style={styles.rowIcon}>
+                      <Text style={[styles.letter, { color: d.color || colors.primary }]}>{(d.title.trim()[0] || '?').toUpperCase()}</Text>
+                    </LinearGradient>
+                    <View style={[styles.rowBody, i < state.decks.length - 1 && styles.rowSep]}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>{d.title}</Text>
+                        <Text style={styles.rowSub} numberOfLines={1}>{deckCount(count)}{d.subject ? ` · ${d.subject}` : ''}</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
                     </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
-                  </View>
-                </Card>
-              );
-            })}
+                  </Pressable>
+                );
+              })}
+            </View>
           </>
         )}
 
@@ -283,27 +290,34 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
 
         {msg && (
           <View style={[styles.banner, msg.kind === 'err' ? styles.bErr : msg.kind === 'ok' ? styles.bOk : styles.bInfo]}>
+            <Ionicons
+              name={msg.kind === 'err' ? 'alert-circle-outline' : msg.kind === 'ok' ? 'checkmark-circle-outline' : 'information-circle-outline'}
+              size={18}
+              color={msg.kind === 'err' ? colors.danger : msg.kind === 'ok' ? colors.primary : colors.amber}
+            />
             <Text style={styles.bannerText}>{msg.text}</Text>
           </View>
         )}
       </ScreenScroll>
 
-      <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
-        <Pressable style={styles.modalBg} onPress={() => setPhotoOpen(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+      {/* Přidat z… — spodní panel */}
+      <Modal visible={photoOpen} transparent animationType="slide" onRequestClose={() => setPhotoOpen(false)}>
+        <View style={styles.sheetBg}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setPhotoOpen(false)} />
+          <View style={styles.sheet}>
+            <View style={styles.handle} />
             <Text style={styles.sheetTitle}>{tr('file.addFrom')}</Text>
             <Text style={styles.sheetSub}>{tr('file.addFromQuiz')}</Text>
-            {AI_CAPS.vision && (<>
-              <Button title={tr('photo.take')} icon="camera" onPress={() => runPhoto(true)} />
-              <View style={{ height: 8 }} />
-              <Button title={tr('photo.gallery')} icon="images" variant="secondary" onPress={() => runPhoto(false)} />
-              <View style={{ height: 8 }} />
-            </>)}
-            <Button title={tr('file.option')} icon="document-text" variant="secondary" onPress={runFile} />
-            <View style={{ height: 8 }} />
-            <Button title={tr('common.cancel')} variant="ghost" onPress={() => setPhotoOpen(false)} />
-          </Pressable>
-        </Pressable>
+            <View style={[styles.group, styles.raised, { marginTop: 14 }]}>
+              {AI_CAPS.vision && (<>
+                <SheetRow icon="camera-outline" title={tr('photo.take')} onPress={() => runPhoto(true)} />
+                <SheetRow icon="images-outline" title={tr('photo.gallery')} onPress={() => runPhoto(false)} />
+              </>)}
+              <SheetRow icon="document-text-outline" title={tr('file.option')} onPress={runFile} last />
+            </View>
+            <Button title={tr('common.cancel')} variant="secondary" onPress={() => setPhotoOpen(false)} style={{ marginTop: 12 }} />
+          </View>
+        </View>
       </Modal>
 
       <LoadingOverlay
@@ -313,12 +327,12 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
         icon="camera"
       />
 
-      {/* Vlastni pocet otazek — maly modal 1-100 s tlacitkem Ulozit */}
+      {/* Vlastni pocet otazek — maly dialog 1-100 s tlacitkem Ulozit */}
       <Modal visible={customModalOpen} transparent animationType="fade" onRequestClose={() => setCustomModalOpen(false)}>
-        <Pressable style={styles.modalBg} onPress={() => setCustomModalOpen(false)}>
-          <Pressable style={styles.customSheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.sheetTitle}>{tr('quizSetup.howManyLabel')}</Text>
-            <Text style={styles.sheetSub}>{tr('quizSetup.customRange')}</Text>
+        <Pressable style={styles.dialogBg} onPress={() => setCustomModalOpen(false)}>
+          <Pressable style={styles.dialog} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.dialogTitle}>{tr('quizSetup.howManyLabel')}</Text>
+            <Text style={styles.dialogSub}>{tr('quizSetup.customRange')}</Text>
             <TextInput
               value={customDraft}
               onChangeText={(v) => setCustomDraft(v.replace(/[^0-9]/g, '').slice(0, 3))}
@@ -327,11 +341,10 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
               autoFocus
               style={styles.customBigInput}
             />
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.md }}>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
               <Button title={tr('common.cancel')} variant="secondary" onPress={() => setCustomModalOpen(false)} style={{ flex: 1 }} />
               <Button
                 title={tr('common.save')}
-                icon="checkmark"
                 onPress={() => {
                   const n = Math.max(1, Math.min(100, parseInt(customDraft) || 1));
                   setCustomCount(String(n));
@@ -348,48 +361,66 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   );
 }
 
+// Řádek v panelu: ikona v malé vystouplé dlaždici, název, šipka
+function SheetRow({ icon, title, onPress, last }: { icon: string; title: string; onPress: () => void; last?: boolean }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}>
+      <LinearGradient colors={colors.tile} style={styles.rowIcon}>
+        <Ionicons name={icon} size={19} color={colors.primary} />
+      </LinearGradient>
+      <View style={[styles.rowBody, !last && styles.rowSep]}>
+        <Text style={styles.rowTitle} numberOfLines={1}>{title}</Text>
+        <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  refRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: spacing.sm, padding: 8, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceMuted },
-  refThumb: { width: 44, height: 44, borderRadius: 8, backgroundColor: colors.border },
-  refTitle: { fontSize: font.small, fontWeight: '600', color: colors.text },
-  refSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
-  quickCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
-  quickIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: colors.iconTint, alignItems: 'center', justifyContent: 'center' },
-  quickTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  quickSub: { fontSize: font.small, color: colors.textMuted, marginTop: 2 },
-  hero: { alignItems: 'center', paddingVertical: spacing.md, gap: 6, marginBottom: spacing.md },
-  heroIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 8, opacity: 0.7 },
-  heroTitle: { fontSize: 16, fontWeight: '600', color: colors.text, lineHeight: 22 },
-  heroSub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', paddingHorizontal: spacing.lg, lineHeight: font.small + 6 },
-  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, minHeight: 120, fontSize: font.body, color: colors.text, lineHeight: font.body + 6 },
-  previewWrap: { marginTop: spacing.sm, borderRadius: radius.md, overflow: 'hidden', width: 80, height: 80, alignSelf: 'flex-start', position: 'relative' },
-  preview: { width: 80, height: 80 },
-  previewRemove: { position: 'absolute', top: 4, right: 4, backgroundColor: 'rgba(0,0,0,0.6)', width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  noteIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  deckIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: font.body, fontWeight: '700', color: colors.text, lineHeight: font.body + 6 },
-  rowSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2, lineHeight: font.tiny + 5 },
-  banner: { marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
-  bInfo: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
-  bErr: { backgroundColor: '#3a1212', borderColor: colors.danger },
-  bOk: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  bannerText: { color: colors.text, fontSize: font.small, fontWeight: '600', lineHeight: font.small + 6 },
-  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
-  sheet: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg },
-  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: font.h3 + 8 },
-  sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md, lineHeight: font.small + 6 },
-  busyOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', gap: 12 },
-  busyText: { color: '#fff', fontWeight: '700', fontSize: font.body },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  lt: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.5, lineHeight: 34, marginTop: 2 },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginRight: 8, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  badge: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: '600' },
+
+  card: { borderRadius: 18, padding: 12 },
+  ghostBtn: { alignSelf: 'flex-start', marginTop: 6, paddingHorizontal: 6 },
+  refRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, padding: 8, borderRadius: 12, backgroundColor: colors.bgAlt },
+  refThumb: { width: 44, height: 44, borderRadius: 9, backgroundColor: colors.border },
+  refTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
+  refSub: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+
+  group: { borderRadius: 16, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, minHeight: 46 },
+  rowIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14, paddingVertical: 9, minHeight: 46 },
+  rowSep: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  rowTitle: { flexShrink: 1, fontSize: 17, color: colors.text, letterSpacing: -0.4 },
+  rowSub: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  letter: { fontSize: 15, fontWeight: '700' },
+
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, borderWidth: 0.5, borderColor: colors.border, backgroundColor: 'transparent' },
-  chipDashed: { borderStyle: 'dashed' },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  chipDashed: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.textFaint, shadowOpacity: 0, elevation: 0 },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary, borderStyle: 'solid' },
-  chipText: { fontSize: font.small, fontWeight: '500', color: colors.text },
-  chipTextActive: { color: '#fff' },
-  customRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  customLabel: { fontSize: font.small, color: colors.textMuted, flex: 1 },
-  customInput: { width: 72, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.text, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: 10 },
-  customSheet: { width: '100%', maxWidth: 300, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg },
-  customBigInput: { marginTop: spacing.md, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, textAlign: 'center', fontSize: 28, fontWeight: '700', color: colors.text, paddingVertical: 14 },
+  chipText: { fontSize: 15, fontWeight: '500', color: colors.text },
+  chipTextActive: { color: colors.onPrimary },
+
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14 },
+  bInfo: { backgroundColor: colors.amberSoft },
+  bErr: { backgroundColor: colors.dangerSoft },
+  bOk: { backgroundColor: colors.primarySoft },
+  bannerText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 19 },
+
+  sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 34 },
+  handle: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: 10 },
+  sheetTitle: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.4, lineHeight: 26 },
+  sheetSub: { fontSize: 15, color: colors.textMuted, marginTop: 3, lineHeight: 20 },
+
+  dialogBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 28 },
+  dialog: { width: '100%', maxWidth: 320, backgroundColor: colors.surface, borderRadius: 22, paddingTop: 20, paddingHorizontal: 18, paddingBottom: 16, ...shadow.card },
+  dialogTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.3 },
+  dialogSub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
+  customBigInput: { marginTop: 14, backgroundColor: colors.bgAlt, borderRadius: 12, textAlign: 'center', fontSize: 26, fontWeight: '600', color: colors.text, paddingVertical: 12 },
 });

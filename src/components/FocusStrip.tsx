@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Icon as Ionicons } from './Icon';
-import { colors, font, radius, spacing } from '../theme';
+import { colors, radius, shadow } from '../theme';
 import { useFocusTimer } from '../state/FocusTimer';
 import { useNav } from '../navigation/Navigator';
 import { formatClock } from '../utils';
@@ -45,35 +45,36 @@ export function FocusStrip() {
   );
 }
 
+// Vystouplá karta jako ostatní karty; barevná je jen tečka a tlačítko vpravo.
 const styles = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.lg,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: spacing.md,
+    borderWidth: 0.5,
+    borderColor: colors.edge,
+    borderRadius: 16,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    marginTop: 12,
+    ...shadow.card,
   },
-  wrapPaused: { borderColor: colors.amber },
+  wrapPaused: {},
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary },
   dotPaused: { backgroundColor: colors.amber },
-  time: { fontSize: font.small, fontWeight: '700', color: colors.text },
+  time: { fontSize: 17, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
   timePaused: { color: colors.amber },
-  label: { fontSize: font.tiny, color: colors.textFaint, marginTop: 1 },
+  label: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
   action: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderWidth: 1,
-    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
     borderRadius: radius.pill,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
+    height: 28,
+    paddingHorizontal: 12,
   },
-  actionPaused: { borderColor: colors.amber },
-  actionText: { fontSize: font.tiny, fontWeight: '700', color: colors.primary },
+  actionPaused: { backgroundColor: colors.amberSoft },
+  actionText: { fontSize: 13, fontWeight: '600', color: colors.primary },
 });

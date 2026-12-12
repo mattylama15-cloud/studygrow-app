@@ -1,11 +1,12 @@
-// LoadingOverlay: pekny overlay s progres barem misto ActivityIndicator.
-// Pouziti:  <LoadingOverlay visible={busy} title="Vytvářím kartičky" subtitle="AI čte poznámku…" />
-// Doporuceno pro delsi operace (AI, upload). Pro kratke akce staci klasicky spinner.
+// LoadingOverlay: překryv s ukazatelem průběhu místo samotného kolečka.
+// Použití:  <LoadingOverlay visible={busy} title={t('loading.aiCards')} subtitle={...} />
+// Pro delší operace (AI, nahrávání souboru). Na krátké akce stačí obyčejný spinner.
 
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Modal, Animated, Easing, Platform } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Icon as Ionicons } from './Icon';
-import { colors, radius, spacing } from '../theme';
+import { colors, shadow, isDark } from '../theme';
 
 type Props = {
   visible: boolean;
@@ -15,7 +16,7 @@ type Props = {
 };
 
 export function LoadingOverlay({ visible, title, subtitle, icon = 'sparkles' }: Props) {
-  // Fake infinite progress bar (nemusime znat kolik jeste zbyva).
+  // Nekonečný ukazatel (nevíme, kolik ještě zbývá).
   const p = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (!visible) return;
@@ -37,7 +38,9 @@ export function LoadingOverlay({ visible, title, subtitle, icon = 'sparkles' }: 
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Ionicons name={icon} size={28} color={colors.primary} />
+          <LinearGradient colors={colors.tile} style={styles.icon}>
+            <Ionicons name={icon} size={24} color={colors.primary} />
+          </LinearGradient>
           <Text style={styles.title}>{title}</Text>
           <View style={styles.track}>
             <Animated.View style={[styles.fill, { width, left }]} />
@@ -52,37 +55,40 @@ export function LoadingOverlay({ visible, title, subtitle, icon = 'sparkles' }: 
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(10, 14, 20, 0.6)',
+    backgroundColor: isDark ? 'rgba(0,0,0,0.55)' : 'rgba(15,20,30,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
     ...(Platform.OS === 'web' ? { backdropFilter: 'blur(3px)' as any } : {}),
   },
   card: {
-    width: 260,
+    width: 270,
     backgroundColor: colors.surface,
     borderWidth: 0.5,
-    borderColor: colors.border,
-    borderRadius: 16,
-    paddingVertical: 22,
+    borderColor: colors.edge,
+    borderRadius: 22,
+    paddingTop: 22,
+    paddingBottom: 20,
     paddingHorizontal: 20,
     alignItems: 'center',
     gap: 14,
+    ...shadow.card,
   },
-  title: { fontSize: 14, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  title: { fontSize: 17, fontWeight: '600', color: colors.text, textAlign: 'center', letterSpacing: -0.3 },
   track: {
     width: '100%',
-    height: 3,
-    backgroundColor: colors.border,
-    borderRadius: 2,
+    height: 6,
+    backgroundColor: colors.bgAlt,
+    borderRadius: 3,
     overflow: 'hidden',
     position: 'relative',
   },
   fill: {
     position: 'absolute',
     top: 0,
-    height: 3,
+    height: 6,
     backgroundColor: colors.primary,
-    borderRadius: 2,
+    borderRadius: 3,
   },
-  sub: { fontSize: 12, color: colors.textMuted, textAlign: 'center', lineHeight: 18 },
+  sub: { fontSize: 13, color: colors.textMuted, textAlign: 'center', lineHeight: 18 },
 });

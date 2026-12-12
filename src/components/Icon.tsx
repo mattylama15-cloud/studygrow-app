@@ -108,6 +108,11 @@ import { At } from 'phosphor-react-native/src/icons/At';
 import { CreditCard } from 'phosphor-react-native/src/icons/CreditCard';
 import { Flower } from 'phosphor-react-native/src/icons/Flower';
 import { Record } from 'phosphor-react-native/src/icons/Record';
+import { Lock } from 'phosphor-react-native/src/icons/Lock';
+import { LockOpen } from 'phosphor-react-native/src/icons/LockOpen';
+import { Bell } from 'phosphor-react-native/src/icons/Bell';
+import { Heart } from 'phosphor-react-native/src/icons/Heart';
+import { Funnel } from 'phosphor-react-native/src/icons/Funnel';
 
 type PIcon = React.ComponentType<{ size?: number; color?: string; weight?: 'thin' | 'light' | 'regular' | 'bold' | 'fill' | 'duotone'; style?: any }>;
 
@@ -135,7 +140,8 @@ const MAP: Record<string, PIcon> = {
   save: FloppyDisk, school: GraduationCap, send: PaperPlaneRight, settings: Gear, share: ShareNetwork,
   'share-social': ShareNetwork, 'shield-checkmark': ShieldCheck, sparkles: Lightning, square: Square, star: Star,
   stop: Stop, sunny: Sun, text: TextAa, time: Clock, timer: Timer, today: CalendarCheck, trash: Trash,
-  trophy: Trophy, layers: Stack, notebook: Notebook,
+  trophy: Trophy, layers: Stack, notebook: Notebook, lock: Lock, 'lock-closed': Lock, 'lock-open': LockOpen,
+  notifications: Bell, heart: Heart, funnel: Funnel, filter: Funnel, 'ellipsis-vertical': DotsThree,
 };
 
 // Tyhle ikony vypadají líp plné (přehrát, pauza, stop, hvězda).

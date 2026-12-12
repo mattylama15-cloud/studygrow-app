@@ -1,14 +1,16 @@
 import React from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
+import { colors } from '../theme';
 
 export function ProgressRing({
   size = 280,
   strokeWidth = 16,
   progress, // 0..1
-  trackColor = '#E2E8F0',
-  colorFrom = '#22C55E',
-  colorTo = '#15803D',
+  // Výchozí: akcent appky na šedé dráze, bez přechodu.
+  trackColor = colors.border,
+  colorFrom = colors.primary,
+  colorTo = colors.primary,
   children,
 }: {
   size?: number;

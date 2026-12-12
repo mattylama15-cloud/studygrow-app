@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
-import { colors } from '../theme';
+import { colors, shadow } from '../theme';
 import { useApp } from '../state/AppContext';
 import type { Lang } from '../types';
 
@@ -130,8 +130,9 @@ const styles = StyleSheet.create({
     borderRadius: BTN / 2,
     overflow: 'hidden',
     borderWidth: RING,
-    borderColor: colors.border,
+    borderColor: colors.surface,
     backgroundColor: colors.surface,
+    ...shadow.soft,
   },
   btnOpen: { borderColor: colors.primary },
 
@@ -145,9 +146,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: (MENU_W - OPT) / 2,
     borderRadius: MENU_W / 2,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 0.5,
+    borderColor: colors.edge,
     backgroundColor: colors.surface,
+    ...shadow.card,
   },
   opt: {
     width: OPT,

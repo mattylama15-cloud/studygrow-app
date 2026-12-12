@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, Pressable, StyleSheet, useColorScheme } from 'react-native';
+import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
+import { colors } from '../theme';
 import { useT } from '../i18n';
 import { legalUrl } from '../utils';
 import { LegalFrame } from './LegalFrame';
@@ -13,13 +14,12 @@ type Props = {
 // „Hotovo" ho zavře a uživatel je zpátky tam, kde byl (třeba v registraci).
 export function LegalSheet({ page, onClose }: Props) {
   const { t, lang } = useT();
-  const dark = useColorScheme() === 'dark';
-
-  const sheet   = dark ? '#0C0F14' : '#FBFBF9';
-  const border  = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-  const handle  = dark ? '#3A3A46' : '#CBD5E1';
-  const text    = dark ? '#FFFFFF' : '#14171C';
-  const accent  = dark ? '#4ADE80' : '#15803D';
+  // Barvy z motivu appky, aby panel ladil se zvoleným světlým / tmavým režimem.
+  const sheet   = colors.surface;
+  const border  = colors.border;
+  const handle  = colors.borderStrong;
+  const text    = colors.text;
+  const accent  = colors.primary;
 
   return (
     <Modal visible={page !== null} transparent animationType="slide" onRequestClose={onClose}>
@@ -43,9 +43,9 @@ export function LegalSheet({ page, onClose }: Props) {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-  sheet: { height: '94%', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
-  handle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: 8 },
+  sheet: { height: '94%', borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden' },
+  handle: { width: 36, height: 5, borderRadius: 3, alignSelf: 'center', marginTop: 8 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, borderBottomWidth: 0.5 },
-  title: { flex: 1, fontSize: 16, fontWeight: '600' },
-  done: { fontSize: 16, fontWeight: '600' },
+  title: { flex: 1, fontSize: 20, fontWeight: '700', letterSpacing: -0.3 },
+  done: { fontSize: 17, fontWeight: '600' },
 });

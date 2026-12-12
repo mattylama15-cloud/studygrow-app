@@ -116,7 +116,8 @@ export const colors = {
   accentSoft: soft(P),
   pink: '#EC4899',
   pinkSoft: isDark ? '#3A2030' : '#FCE7F3',
-  amber: '#F59E0B',
+  // Ve světlém režimu tmavší, aby byl text na jantarovém podkladu čitelný.
+  amber: isDark ? '#FFB340' : '#B45309',
   amberSoft: isDark ? '#3A2E12' : '#FEF3C7',
   blue: '#2563EB',
   blueSoft: isDark ? '#15233F' : '#DBEAFE',

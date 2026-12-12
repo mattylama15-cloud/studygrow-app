@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, KeyboardAvoidingView, Platform, TextInput } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
-import { colors, font, radius, spacing } from '../theme';
-import { Button, ScreenScroll, StackHeader } from '../components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, radius, shadow } from '../theme';
+import { Button, ScreenScroll, SectionHeader } from '../components/ui';
 import { ProgressRing } from '../components/ProgressRing';
 import { useApp } from '../state/AppContext';
 import { useFocusTimer } from '../state/FocusTimer';
@@ -153,34 +154,32 @@ export function FocusScreen() {
     ? t(curBlock.kind === 'study' ? 'focus.cycleStudy' : 'focus.cycleBreak', { i: (cycleIdx ?? 0) + 1, n: cycleBlocks.length })
     : '';
 
-  const ringFrom = status === 'failed' ? '#A8A29E' : paused ? colors.amber : (curBlock?.kind === 'break' ? colors.textMuted : colors.primary);
-  const ringTo = status === 'failed' ? '#78716C' : paused ? colors.amber : (curBlock?.kind === 'break' ? colors.textFaint : colors.primaryDark);
+  // Kroužek: akcent; za pauzy jantarová, u pauzy v rozvrhu šedá, po vzdání se vybledlý.
+  const ringColor = status === 'failed' ? colors.textFaint : paused ? colors.amber : (curBlock?.kind === 'break' ? colors.textMuted : colors.primary);
+  const selDay = last7.find((d) => d.key === selectedDay);
 
   return (
     <View style={{ flex: 1 }}>
-      <StackHeader
-        title={t('focus.title')}
-        onBack={() => nav.setTab('Home')}
-      />
-      <ScreenScroll>
+      <ScreenScroll contentStyle={{ paddingHorizontal: 0, paddingTop: 4 }}>
+        <Text style={styles.lt}>{t('focus.title')}</Text>
 
-        {/* Timer hero */}
-        <View style={styles.card}>
+        {/* Časovač */}
+        <View style={[styles.raised, styles.timerCard]}>
           <View style={{ alignItems: 'center' }}>
             <ProgressRing
-              size={172}
+              size={260}
               strokeWidth={10}
-              progress={!timer.running ? 0 : progress}
-              trackColor={colors.accentLine}
-              colorFrom={ringFrom}
-              colorTo={ringTo}
+              progress={!timer.running ? 1 : 1 - progress}
+              trackColor={colors.bgAlt}
+              colorFrom={ringColor}
+              colorTo={ringColor}
             >
               <View style={{ alignItems: 'center' }}>
                 <Text style={[styles.clock, paused && { color: colors.amber }]}>{formatClock(displayRemaining)}</Text>
                 {cycleActive ? (
-                  <View style={[styles.cycleChip, { backgroundColor: paused ? colors.amber + '22' : colors.primarySoft }]}>
-                    <Ionicons name={curBlock?.kind === 'study' ? 'book' : 'cafe'} size={11} color={paused ? colors.amber : colors.primaryDark} />
-                    <Text style={[styles.cycleChipTxt, { color: paused ? colors.amber : colors.primaryDark }]}>
+                  <View style={[styles.cycleChip, { backgroundColor: paused ? colors.amberSoft : colors.primarySoft }]}>
+                    <Ionicons name={curBlock?.kind === 'study' ? 'book' : 'cafe'} size={13} color={paused ? colors.amber : colors.primary} />
+                    <Text style={[styles.cycleChipTxt, { color: paused ? colors.amber : colors.primary }]}>
                       {paused ? t('focus.paused') : cycleLabel}
                     </Text>
                   </View>
@@ -198,19 +197,19 @@ export function FocusScreen() {
             <>
               <View style={styles.presetRow}>
                 {PRESETS.map((p) => (
-                  <Pressable key={p} onPress={() => setMinutes(p)} style={[styles.preset, minutes === p && styles.presetActive]}>
-                    <Text style={[styles.presetText, minutes === p && styles.presetTextActive]}>{p} m</Text>
+                  <Pressable key={p} onPress={() => setMinutes(p)} style={[styles.chip, minutes === p && styles.chipOn]}>
+                    <Text style={[styles.chipText, minutes === p && styles.chipTextOn]}>{p} m</Text>
                   </Pressable>
                 ))}
               </View>
-              <Button title={t('focus.start')} icon="play" onPress={startSingle} />
+              <Button title={t('focus.start')} icon="play" onPress={startSingle} style={{ marginTop: 16 }} />
             </>
           )}
 
           {/* běžící cyklus: kroky rozvrhu + pozastavit/ukončit */}
           {status === 'running' && cycleActive && (
             <>
-              <View style={styles.stepsWrap}>
+              <View style={styles.steps}>
                 {cycleBlocks.map((b, i) => {
                   const active = i === cycleIdx;
                   const doneStep = i < cycleIdx!;
@@ -219,214 +218,161 @@ export function FocusScreen() {
                       <View style={[styles.stepDot, active && styles.stepDotActive, doneStep && styles.stepDotDone]}>
                         <Ionicons
                           name={doneStep ? 'checkmark' : b.kind === 'study' ? 'book' : 'cafe'}
-                          size={12}
-                          color={active ? '#fff' : doneStep ? colors.primary : colors.textFaint}
+                          size={13}
+                          color={active ? colors.onPrimary : doneStep ? colors.primary : colors.textFaint}
                         />
                       </View>
                       <Text style={[styles.stepName, active && styles.stepNameActive, doneStep && styles.stepDim]}>
                         {b.kind === 'study' ? t('focus.blockStudy') : t('focus.blockBreak')}
                       </Text>
-                      <Text style={[styles.stepMin, active && { color: colors.primary, fontWeight: '700' }, doneStep && styles.stepDim]}>
+                      <Text style={[styles.stepMin, active && { color: colors.primary, fontWeight: '600' }, doneStep && styles.stepDim]}>
                         {active ? formatClock(displayRemaining) : t('focus.minutesShort', { n: b.minutes })}
                       </Text>
                     </View>
                   );
                 })}
               </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={styles.btns}>
                 {paused ? (
                   <Button title={t('focus.resume')} icon="play" onPress={resumeTimer} style={{ flex: 1 }} />
                 ) : (
-                  <Button title={t('focus.pause')} icon="pause" onPress={pauseTimer} style={{ flex: 1 }} />
+                  <Button title={t('focus.pause')} icon="pause" variant="secondary" onPress={pauseTimer} style={{ flex: 1 }} />
                 )}
-                <Button title={t('focus.endCycleShort')} icon="stop" variant="secondary" onPress={giveUp} style={{ flex: 1 }} />
+                <Button title={t('focus.endCycleShort')} icon="stop" variant="danger" onPress={giveUp} style={{ flex: 1 }} />
               </View>
             </>
           )}
 
           {/* běžící jednorázový blok */}
           {status === 'running' && !cycleActive && (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={styles.btns}>
               {paused ? (
                 <Button title={t('focus.resume')} icon="play" onPress={resumeTimer} style={{ flex: 1 }} />
               ) : (
                 <Button title={t('focus.pause')} icon="pause" variant="secondary" onPress={pauseTimer} style={{ flex: 1 }} />
               )}
-              <Button title={t('focus.giveUp')} icon="close-circle" variant="danger" onPress={giveUp} style={{ flex: 1 }} />
+              <Button title={t('focus.giveUp')} variant="danger" onPress={giveUp} style={{ flex: 1 }} />
             </View>
           )}
 
           {(status === 'done' || status === 'failed') && (
-            <Button title={t('focus.newSession')} icon="refresh" onPress={reset} />
+            <Button title={t('focus.newSession')} icon="refresh" onPress={reset} style={{ marginTop: 16 }} />
           )}
         </View>
 
-        {/* Rozvrh — kompaktní pilulky. Za běhu cyklu skryté (kroky vidíš nahoře). */}
+        {/* Rozvrh — kolečka bloků. Za běhu cyklu skrytý (kroky jsou nahoře). */}
         {!cycleActive && (
-          <View style={styles.section}>
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>
-                {t('focus.schedule')}
-                {scheduleTotal > 0 && <Text style={styles.sectionSub}>  ·  {formatMinutes(scheduleTotal, lang)}</Text>}
-              </Text>
-              {!timer.running && (
-                <Pressable onPress={() => setBlockModal(true)} style={styles.addBtn}>
-                  <Ionicons name="add" size={15} color={colors.primary} />
-                  <Text style={styles.addTxt}>{t('focus.scheduleAdd')}</Text>
-                </Pressable>
-              )}
-            </View>
-
-            {blocks.length === 0 ? (
-              <Text style={styles.emptyTxt}>{t('focus.scheduleEmpty')}</Text>
-            ) : (
-              <>
-                {/* Časová osa — kolečka s ikonou a časem. Zalamuje se, max 5 na řádek. */}
+          <>
+            <SectionHeader
+              title={scheduleTotal > 0 ? `${t('focus.schedule')} · ${formatMinutes(scheduleTotal, lang)}` : t('focus.schedule')}
+              action={!timer.running ? `+ ${t('focus.scheduleAdd')}` : undefined}
+              onAction={() => setBlockModal(true)}
+            />
+            <View style={[styles.raised, styles.card]}>
+              {blocks.length === 0 ? (
+                <Text style={styles.emptyTxt}>{t('focus.scheduleEmpty')}</Text>
+              ) : (
                 <View style={styles.timeline}>
                   {blocks.map((b, i) => {
                     const isCur = cycleActive && i === cycleIdx;
                     const isStudy = b.kind === 'study';
                     return (
-                      <Pressable
-                        key={b.id}
-                        disabled={timer.running}
-                        onPress={() => removeBlock(b.id)}
-                        style={styles.timelineNode}
-                      >
-                        <View style={[
-                          styles.timelineDot,
-                          isStudy ? styles.timelineDotStudy : styles.timelineDotBreak,
-                          isCur && styles.timelineDotCurrent,
-                        ]}>
-                          <Ionicons
-                            name={isStudy ? 'book' : 'cafe'}
-                            size={16}
-                            color={isCur ? '#fff' : isStudy ? colors.primary : colors.textMuted}
-                          />
-                        </View>
-                        <Text style={[styles.timelineMin, isStudy ? styles.timelineMinStudy : styles.timelineMinBreak]}>{b.minutes} m</Text>
+                      <Pressable key={b.id} disabled={timer.running} onPress={() => removeBlock(b.id)} style={styles.node}>
+                        {isCur ? (
+                          <View style={[styles.nodeIcon, { backgroundColor: colors.primary }]}>
+                            <Ionicons name={isStudy ? 'book' : 'cafe'} size={20} color={colors.onPrimary} />
+                          </View>
+                        ) : (
+                          <LinearGradient colors={colors.tile} style={[styles.nodeIcon, styles.nodeRaised]}>
+                            <Ionicons name={isStudy ? 'book' : 'cafe'} size={20} color={colors.primary} />
+                          </LinearGradient>
+                        )}
+                        <Text style={styles.nodeMin}>{b.minutes} m</Text>
                       </Pressable>
                     );
                   })}
                   {!timer.running && (
-                    <Pressable onPress={() => setBlockModal(true)} style={styles.timelineNode}>
-                      <View style={styles.timelineAdd}>
-                        <Ionicons name="add" size={16} color={colors.textFaint} />
+                    <Pressable onPress={() => setBlockModal(true)} style={styles.node} accessibilityLabel={t('focus.scheduleAdd')}>
+                      <View style={[styles.nodeIcon, styles.nodeAdd]}>
+                        <Ionicons name="add" size={20} color={colors.textMuted} />
                       </View>
+                      <Text style={styles.nodeMin}> </Text>
                     </Pressable>
                   )}
                 </View>
-                {!timer.running && (
-                  <>
-                    <Button title={t('focus.startSchedule')} icon="play" onPress={startSchedule} />
-                    <Text style={styles.tapHint}>{t('focus.tapToRemove')}</Text>
-                  </>
-                )}
-              </>
-            )}
-          </View>
+              )}
+              {blocks.length > 0 && !timer.running && (
+                <>
+                  <Button title={t('focus.startSchedule')} icon="play" variant="secondary" onPress={startSchedule} style={{ marginTop: 14 }} />
+                  <Text style={styles.tapHint}>{t('focus.tapToRemove')}</Text>
+                </>
+              )}
+            </View>
+          </>
         )}
 
-        {/* Statistiky — pod rozvrhem, u sebe */}
-        <View style={styles.statRow}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{formatMinutes(todayMinutes, lang)}</Text>
-            <Text style={styles.statLabel}>{t('focus.todayLearned')}</Text>
+        {/* Statistiky */}
+        <View style={styles.grid2}>
+          <View style={[styles.raised, styles.tile]}>
+            <Ionicons name="time-outline" size={22} color={colors.primary} />
+            <View>
+              <Text style={styles.tileValue}>{formatMinutes(todayMinutes, lang)}</Text>
+              <Text style={styles.tileLabel}>{t('focus.todayLearned')}</Text>
+            </View>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{streak} <Text style={styles.statUnit}>{dayWord(streak)}</Text></Text>
-            <Text style={styles.statLabel}>{t('focus.streakLabel')}</Text>
+          <View style={[styles.raised, styles.tile]}>
+            <Ionicons name="checkmark-circle-outline" size={22} color={colors.primary} />
+            <View>
+              <Text style={styles.tileValue}>{streak} {dayWord(streak)}</Text>
+              <Text style={styles.tileLabel}>{t('focus.streakLabel')}</Text>
+            </View>
           </View>
         </View>
 
-        {/* Posledních 7 dní — podrž sloupec a ukáže se čas toho dne (jako iPhone) */}
-        {(() => {
-          const PLOT_H = 104;          // výška plochy grafu (nad popisky dnů)
-          const avgY = (avgMins / maxMins) * PLOT_H; // výška průměru od spodu
-          return (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('focus.last7days')}</Text>
-
-              {/* plocha grafu: mřížka + osa vpravo + sloupce. Nad plochou je místo
-                  pro bublinu (BUBBLE_H), která se vždy vykreslí nad drženým sloupcem. */}
-              <View style={styles.plotRow}>
-                <View style={[styles.plot, { height: PLOT_H + 52 }]}>
-                  {/* mřížka — posunutá dolů pod prostor pro bublinu */}
-                  <View style={[styles.grid, { top: 52 }]} />
-                  <View style={[styles.grid, { top: 52 + PLOT_H / 2 }]} />
-                  <View style={[styles.grid, { bottom: 0 }]} />
-                  {/* čára průměru */}
-                  {avgMins > 0 && <View style={[styles.avgLine, { bottom: avgY }]} />}
-
-                  {/* sloupce */}
-                  <View style={styles.bars}>
-                    {last7.map((d, i) => {
-                      const sel = selectedDay === d.key;
-                      const h = Math.max(3, (d.minutes / maxMins) * PLOT_H);
-                      // Zarovnání bubliny: u krajů dovnitř, ať nevyčnívá z karty.
-                      const bubbleAlign = i <= 1 ? styles.bubbleLeft : i >= 5 ? styles.bubbleRight : styles.bubbleCenter;
-                      return (
-                        <Pressable
-                          key={d.key}
-                          style={styles.barCol}
-                          onPressIn={() => setSelectedDay(d.key)}
-                          onPressOut={() => setSelectedDay(null)}
-                        >
-                          {/* svislá vodicí čára — od vrcholu sloupce nahoru ke spodku bubliny (pevně nahoře) */}
-                          {sel && <View style={[styles.guideLine, { bottom: h, height: Math.max(2, PLOT_H - h + 2) }]} />}
-                          {/* bublina — pevně nad grafem, nad daným sloupcem */}
-                          {sel && (
-                            <View style={[styles.chartBubble, bubbleAlign, { bottom: PLOT_H + 4 }]} pointerEvents="none">
-                              <View>
-                                <Text style={styles.chartBubbleDay}>{d.fullLabel}</Text>
-                                <Text style={styles.chartBubbleDate}>{d.dateLabel}</Text>
-                              </View>
-                              <Text style={styles.chartBubbleTime}>{formatMinutes(d.minutes, lang)}</Text>
-                            </View>
-                          )}
-                          <View style={[
-                            styles.bar,
-                            { height: h, backgroundColor: (d.isToday || sel) ? colors.primary : colors.primarySoft },
-                          ]} />
-                        </Pressable>
-                      );
-                    })}
+        {/* Posledních 7 dní — podrž sloupec a pod grafem se ukáže čas toho dne */}
+        <SectionHeader title={t('focus.last7days')} />
+        <View style={[styles.raised, styles.card]}>
+          <View style={styles.bars}>
+            {last7.map((d) => {
+              const sel = selectedDay === d.key;
+              const pct = Math.max(4, Math.round((d.minutes / maxMins) * 100));
+              return (
+                <Pressable
+                  key={d.key}
+                  style={styles.barCol}
+                  onPressIn={() => setSelectedDay(d.key)}
+                  onPressOut={() => setSelectedDay(null)}
+                >
+                  <View style={styles.barPlot}>
+                    <View style={[styles.bar, { height: `${pct}%` }, (d.isToday || sel) ? styles.barOn : styles.barOff]} />
                   </View>
-                </View>
-
-                {/* osa vpravo — zarovnaná s plochou grafu (pod prostorem pro bublinu) */}
-                <View style={{ width: 34, marginLeft: 6, paddingTop: 52 }}>
-                  <View style={[styles.axis, { height: PLOT_H }]}>
-                    <Text style={styles.axisTop}>{formatMinutes(maxMins, lang)}</Text>
-                    {avgMins > 0 && <Text style={styles.axisAvg}>{t('focus.average')}</Text>}
-                    <Text style={styles.axisMid}>{formatMinutes(Math.round(maxMins / 2), lang)}</Text>
-                    <Text style={styles.axisZero}>0</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* popisky dnů */}
-              <View style={styles.dayRow}>
-                {last7.map((d) => (
-                  <Text key={d.key} style={[styles.chartLabel, (d.isToday || selectedDay === d.key) && { color: colors.text, fontWeight: '700' }]}>{d.label}</Text>
-                ))}
-              </View>
-            </View>
-          );
-        })()}
+                  <Text style={[styles.barLabel, (d.isToday || sel) && { color: colors.text, fontWeight: '600' }]}>{d.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {selDay ? (
+            <Text style={[styles.chartNote, { color: colors.primary, fontWeight: '600' }]} numberOfLines={1}>
+              {`${selDay.fullLabel} ${selDay.dateLabel} · ${formatMinutes(selDay.minutes, lang)}`}
+            </Text>
+          ) : (
+            <Text style={styles.chartNote} numberOfLines={1}>
+              {avgMins > 0 ? t('focus.avgDaily', { time: formatMinutes(Math.round(avgMins), lang) }) : ' '}
+            </Text>
+          )}
+        </View>
       </ScreenScroll>
 
       {/* Ukončit / vzdát se */}
       <Modal visible={confirmGiveUp} transparent animationType="fade" onRequestClose={() => setConfirmGiveUp(false)}>
-        <View style={styles.backdrop}>
+        <View style={styles.dialogBg}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setConfirmGiveUp(false)} />
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{cycleActive ? t('focus.endCycle') : t('focus.giveUpTitle')}</Text>
-            <Text style={styles.sheetSub}>{t('focus.giveUpSub')}</Text>
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg }}>
-              <Button title={t('common.continue')} variant="secondary" onPress={() => setConfirmGiveUp(false)} style={{ flex: 1 }} />
-              <Button title={cycleActive ? t('focus.endCycle') : t('focus.giveUp')} variant="danger" onPress={doGiveUp} style={{ flex: 1 }} />
-            </View>
+          <View style={styles.dialog}>
+            <Text style={styles.dialogTitle}>{cycleActive ? t('focus.endCycle') : t('focus.giveUpTitle')}</Text>
+            <Text style={styles.dialogSub}>{t('focus.giveUpSub')}</Text>
+            <Button title={t('common.continue')} onPress={() => setConfirmGiveUp(false)} />
+            <View style={{ height: 10 }} />
+            <Button title={cycleActive ? t('focus.endCycle') : t('focus.giveUp')} variant="danger" onPress={doGiveUp} />
           </View>
         </View>
       </Modal>
@@ -446,20 +392,21 @@ function BlockModal({ visible, onClose, onAdd }: {
   React.useEffect(() => { if (visible) { setKind('study'); setVal('45'); } }, [visible]);
   const n = Math.max(1, Math.min(180, parseInt(val, 10) || 0));
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.sheetBg} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.sheet}>
+          <View style={styles.grab} />
           <Text style={styles.sheetTitle}>{t('focus.scheduleAdd')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: spacing.md }}>
+          <View style={styles.seg}>
             {(['study', 'break'] as const).map((k) => (
               <Pressable
                 key={k}
                 onPress={() => { setKind(k); setVal(k === 'study' ? '45' : '15'); }}
-                style={[styles.kindChip, kind === k && styles.kindChipActive]}
+                style={[styles.segBtn, kind === k && styles.segBtnOn]}
               >
-                <Ionicons name={k === 'study' ? 'book-outline' : 'cafe-outline'} size={16} color={kind === k ? '#fff' : colors.textMuted} />
-                <Text style={[styles.kindTxt, kind === k && { color: '#fff' }]}>{k === 'study' ? t('focus.blockStudy') : t('focus.blockBreak')}</Text>
+                <Ionicons name={k === 'study' ? 'book-outline' : 'cafe-outline'} size={16} color={kind === k ? colors.text : colors.textMuted} />
+                <Text style={[styles.segTxt, kind === k && { color: colors.text }]}>{k === 'study' ? t('focus.blockStudy') : t('focus.blockBreak')}</Text>
               </Pressable>
             ))}
           </View>
@@ -473,9 +420,9 @@ function BlockModal({ visible, onClose, onAdd }: {
             />
             <Text style={styles.inputUnit}>{t('focus.minShort')}</Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg }}>
+          <View style={[styles.btns, { marginTop: 18 }]}>
             <Button title={t('common.cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-            <Button title={t('common.save')} icon="checkmark" onPress={() => onAdd(kind, n)} style={{ flex: 1 }} />
+            <Button title={t('common.save')} onPress={() => onAdd(kind, n)} style={{ flex: 1 }} />
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -484,87 +431,71 @@ function BlockModal({ visible, onClose, onAdd }: {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md, marginTop: spacing.md },
-  clock: { fontSize: 40, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'], lineHeight: 46 },
-  clockLabel: { fontSize: font.small, color: colors.textMuted, fontWeight: '600', marginTop: 2 },
-  cycleChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 10, marginTop: 4 },
-  cycleChipTxt: { fontSize: font.tiny, fontWeight: '700' },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  lt: { fontSize: 34, fontWeight: '700', color: colors.text, letterSpacing: -0.6, lineHeight: 40, paddingHorizontal: 16 },
+  card: { marginHorizontal: 16, borderRadius: radius.lg, paddingHorizontal: 16, paddingVertical: 15 },
+  timerCard: { marginHorizontal: 16, marginTop: 12, borderRadius: radius.lg, padding: 16, paddingTop: 18, paddingBottom: 18 },
+  clock: { fontSize: 58, fontWeight: '300', color: colors.text, letterSpacing: -1.5, fontVariant: ['tabular-nums'], lineHeight: 66 },
+  clockLabel: { fontSize: 15, color: colors.textMuted, marginTop: 2 },
+  cycleChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, height: 24, borderRadius: 12, marginTop: 4 },
+  cycleChipTxt: { fontSize: 13, fontWeight: '600' },
 
-  presetRow: { flexDirection: 'row', gap: 8 },
-  preset: { flex: 1, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
-  presetActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  presetText: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
-  presetTextActive: { color: colors.primaryDark },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 16 },
+  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 15, fontWeight: '500', color: colors.text },
+  chipTextOn: { color: colors.onPrimary },
+  btns: { flexDirection: 'row', gap: 10, marginTop: 16 },
 
   // kroky cyklu
-  stepsWrap: { gap: 2 },
-  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7, paddingHorizontal: 10, borderRadius: radius.md },
-  stepRowActive: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.accentLine },
-  stepDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  stepDotActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  stepDotDone: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  stepName: { flex: 1, fontSize: font.small, fontWeight: '600', color: colors.text },
-  stepNameActive: { color: colors.primaryDark, fontWeight: '700' },
-  stepMin: { fontSize: font.small, color: colors.textMuted },
+  steps: { marginTop: 14, gap: 2 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 10, borderRadius: 12 },
+  stepRowActive: { backgroundColor: colors.primarySoft },
+  stepDot: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.bgAlt, alignItems: 'center', justifyContent: 'center' },
+  stepDotActive: { backgroundColor: colors.primary },
+  stepDotDone: { backgroundColor: colors.primarySoft },
+  stepName: { flex: 1, fontSize: 15, color: colors.text },
+  stepNameActive: { color: colors.primary, fontWeight: '600' },
+  stepMin: { fontSize: 15, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   stepDim: { color: colors.textFaint },
 
-  statRow: { flexDirection: 'row', gap: 10, marginTop: spacing.md },
-  statCard: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.md, alignItems: 'center' },
-  statValue: { fontSize: font.h2, fontWeight: '700', color: colors.text, lineHeight: font.h2 + 4 },
-  statUnit: { fontSize: font.small, fontWeight: '700' },
-  statLabel: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
+  emptyTxt: { fontSize: 15, color: colors.textMuted },
+  timeline: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  node: { alignItems: 'center', gap: 4 },
+  nodeIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  nodeRaised: { borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  nodeAdd: { borderWidth: 1.5, borderColor: colors.textFaint, borderStyle: 'dashed' },
+  nodeMin: { fontSize: 12, color: colors.textMuted },
+  tapHint: { fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 8 },
 
-  section: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginTop: spacing.md },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  sectionTitle: { fontSize: font.body, fontWeight: '700', color: colors.text, lineHeight: font.body + 4 },
-  sectionSub: { fontSize: font.small, fontWeight: '600', color: colors.textMuted },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  addTxt: { fontSize: font.small, fontWeight: '700', color: colors.primary },
-  emptyTxt: { fontSize: font.small, color: colors.textMuted, paddingVertical: spacing.sm },
+  grid2: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 20 },
+  tile: { flex: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, minHeight: 84, justifyContent: 'space-between', gap: 8 },
+  tileValue: { fontSize: 16, fontWeight: '600', color: colors.text, letterSpacing: -0.3 },
+  tileLabel: { fontSize: 13, color: colors.textMuted },
 
-  timeline: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md, rowGap: spacing.md },
-  timelineNode: { width: '20%', alignItems: 'center', gap: 5 },
-  timelineDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  timelineDotStudy: { backgroundColor: colors.primarySoft },
-  timelineDotBreak: { backgroundColor: colors.surfaceMuted },
-  timelineDotCurrent: { backgroundColor: colors.primary },
-  timelineAdd: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
-  timelineMin: { fontSize: font.tiny, fontWeight: '700' },
-  timelineMinStudy: { color: colors.text },
-  timelineMinBreak: { color: colors.textMuted },
-  tapHint: { fontSize: font.tiny, color: colors.textFaint, textAlign: 'center', marginTop: spacing.sm },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, height: 130, paddingTop: 10, paddingHorizontal: 4 },
+  barCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' },
+  barPlot: { flex: 1, width: '100%', justifyContent: 'flex-end' },
+  bar: { width: '100%', borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
+  barOn: { backgroundColor: colors.primary },
+  barOff: { backgroundColor: colors.bgAlt },
+  barLabel: { fontSize: 11, color: colors.textMuted, marginTop: 6 },
+  chartNote: { fontSize: 13, color: colors.textMuted, marginTop: 10 },
 
-  chartBubble: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primary, borderRadius: radius.md, paddingHorizontal: 11, paddingVertical: 6, zIndex: 20 },
-  bubbleCenter: { left: '50%', transform: [{ translateX: -55 }] },
-  bubbleLeft: { left: 0 },
-  bubbleRight: { right: 0 },
-  chartBubbleDay: { fontSize: font.tiny, fontWeight: '700', color: '#fff', lineHeight: font.tiny + 2 },
-  chartBubbleDate: { fontSize: font.tiny, fontWeight: '500', color: 'rgba(255,255,255,0.9)', lineHeight: font.tiny + 2 },
-  chartBubbleTime: { fontSize: font.h3, fontWeight: '700', color: '#fff', lineHeight: font.h3 + 2 },
-  plotRow: { flexDirection: 'row', marginTop: 4 },
-  plot: { flex: 1, position: 'relative' },
-  grid: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 0.5, borderTopColor: colors.border },
-  avgLine: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 1.5, borderTopColor: colors.primary, borderStyle: 'dashed', opacity: 0.7 },
-  bars: { position: 'absolute', left: 0, right: 0, bottom: 0, top: 52, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 4 },
-  barCol: { flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center', position: 'relative' },
-  guideLine: { position: 'absolute', width: 2, backgroundColor: colors.primary, opacity: 0.6 },
-  bar: { width: '54%', borderRadius: 3 },
-  axis: { width: 34, marginLeft: 6, position: 'relative' },
-  axisTop: { position: 'absolute', top: -5, right: 0, fontSize: 9, color: colors.textFaint },
-  axisAvg: { position: 'absolute', top: 9, right: 0, fontSize: 9, color: colors.primary, fontWeight: '700' },
-  axisMid: { position: 'absolute', top: '50%', right: 0, marginTop: -6, fontSize: 9, color: colors.textFaint },
-  axisZero: { position: 'absolute', bottom: -4, right: 0, fontSize: 9, color: colors.textFaint },
-  dayRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, marginTop: 6, paddingRight: 40 },
-  chartLabel: { flex: 1, textAlign: 'center', fontSize: font.tiny, color: colors.textFaint },
+  dialogBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', paddingHorizontal: 28 },
+  dialog: { backgroundColor: colors.surface, borderRadius: 22, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 16 },
+  dialogTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.3 },
+  dialogSub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', lineHeight: 21, marginTop: 6, marginBottom: 16 },
 
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
-  sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.accentLine },
-  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: font.h3 + 6 },
-  sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 4, lineHeight: font.small + 6 },
-  kindChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
-  kindChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  kindTxt: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.md },
-  input: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 12, fontSize: font.h2, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  inputUnit: { fontSize: font.body, fontWeight: '700', color: colors.textMuted },
+  sheetBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 34 },
+  grab: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: 10 },
+  sheetTitle: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.4 },
+  seg: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: 12, backgroundColor: colors.bgAlt, marginTop: 14 },
+  segBtn: { flex: 1, height: 34, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  segBtnOn: { backgroundColor: colors.surface, ...shadow.soft },
+  segTxt: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 },
+  input: { flex: 1, minWidth: 0, backgroundColor: colors.bgAlt, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 28, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  inputUnit: { fontSize: 17, color: colors.textMuted },
 });

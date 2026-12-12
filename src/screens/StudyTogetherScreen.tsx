@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, RefreshControl } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
-import { colors, font, radius, spacing } from '../theme';
-import { Button, Card, StackHeader, EmptyState } from '../components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, shadow, spacing } from '../theme';
+import { Button, StackHeader, EmptyState, Field } from '../components/ui';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -51,42 +52,52 @@ export function StudyTogetherScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <StackHeader title={t('together.title')} onBack={() => nav.pop()} />
+      <StackHeader title="" onBack={() => nav.pop()} />
       <OfflineBanner />
       <ScrollView
-        contentContainerStyle={{ padding: spacing.lg, paddingBottom: 28 }}
+        contentContainerStyle={{ paddingBottom: 28 }}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.primary} />}
       >
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg, width: '100%' }}>
-          <Pressable onPress={() => setCreateOpen(true)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
-            <Ionicons name="add-outline" size={22} color={colors.primary} />
+        <Text style={styles.lt}>{t('together.title')}</Text>
+
+        <View style={styles.tiles}>
+          <Pressable onPress={() => setCreateOpen(true)} accessibilityRole="button"
+            style={({ pressed }) => [styles.tile, styles.raised, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="add" size={24} color={colors.primary} />
             <Text style={styles.tileText}>{t('together.createRoom')}</Text>
           </Pressable>
-          <Pressable onPress={() => setJoinOpen(true)} style={({ pressed }) => [styles.tile, pressed && { opacity: 0.85 }]}>
-            <Ionicons name="key-outline" size={22} color={colors.primary} />
+          <Pressable onPress={() => setJoinOpen(true)} accessibilityRole="button"
+            style={({ pressed }) => [styles.tile, styles.raised, pressed && { opacity: 0.85 }]}>
+            <Ionicons name="key-outline" size={24} color={colors.primary} />
             <Text style={styles.tileText}>{t('together.joinByCode')}</Text>
           </Pressable>
         </View>
 
-        <Text style={styles.sectionTitle}>{t('together.myRooms')}</Text>
+        <Text style={styles.sh}>{t('together.myRooms')}</Text>
         {loading ? (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} />
         ) : rooms.length === 0 ? (
           <EmptyState icon="people-outline" title={t('together.emptyTitle')} subtitle={t('together.emptySub')} />
         ) : (
-          rooms.map((r) => (
-            <Card key={r.id} style={{ marginBottom: 10 }} onPress={() => nav.push('Classroom', { roomId: r.id })}>
-              <View style={styles.roomRow}>
-                <Text style={styles.roomEmoji}>{r.emoji}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.roomName} numberOfLines={1}>{r.name}</Text>
-                  <Text style={styles.roomMeta}>{t('classroom.joinCode')}: {r.code}</Text>
+          <View style={[styles.group, styles.raised]}>
+            {rooms.map((r, i) => (
+              <Pressable key={r.id} onPress={() => nav.push('Classroom', { roomId: r.id })} accessibilityRole="button"
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}>
+                {/* Emoji místnosti jsou uložená data, zobrazí se v dlaždici */}
+                <LinearGradient colors={colors.tile} style={styles.rowIcon}>
+                  <Text style={styles.rowEmoji}>{r.emoji}</Text>
+                </LinearGradient>
+                <View style={[styles.rowBody, i < rooms.length - 1 && styles.rowSep]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{r.name}</Text>
+                    <Text style={styles.rowSub} numberOfLines={1}>{t('together.roomCode', { code: r.code })}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={15} color={colors.textFaint} />
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={colors.textFaint} />
-              </View>
-            </Card>
-          ))
+              </Pressable>
+            ))}
+          </View>
         )}
       </ScrollView>
 
@@ -141,30 +152,30 @@ function CreateRoomModal({ visible, onClose, onCreate }: {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView style={styles.sheetBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheet}>
+        <View style={styles.bottomSheet}>
+          <View style={styles.handle} />
           <Text style={styles.sheetTitle}>{t('together.newRoomTitle')}</Text>
-          <TextInput
+          <Text style={styles.label}>{t('together.nameLabel')}</Text>
+          <Field
             value={name}
-            onChangeText={setName}
+            onChangeText={(v) => setName(v.slice(0, 40))}
             placeholder={t('together.roomNamePlaceholder')}
-            placeholderTextColor={colors.textFaint}
-            style={styles.input}
             autoFocus
-            maxLength={40}
           />
+          <Text style={styles.label}>{t('together.iconLabel')}</Text>
           <View style={styles.emojiRow}>
             {ROOM_EMOJIS.map((e) => (
               <Pressable key={e} onPress={() => setEmoji(e)} style={[styles.emojiBtn, emoji === e && styles.emojiBtnActive]}>
-                <Text style={{ fontSize: 22 }}>{e}</Text>
+                <Text style={{ fontSize: 20 }}>{e}</Text>
               </Pressable>
             ))}
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg }}>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
             <Button title={t('common.cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-            <Button title={busy ? '…' : t('together.create')} icon="checkmark" onPress={submit} disabled={busy} style={{ flex: 1 }} />
+            <Button title={busy ? '…' : t('together.create')} onPress={submit} disabled={busy || !name.trim()} style={{ flex: 1 }} />
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -193,22 +204,23 @@ function JoinRoomModal({ visible, onClose, onJoin }: {
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheet}>
-          <Text style={styles.sheetTitle}>{t('together.joinTitle')}</Text>
+        <View style={styles.dialog}>
+          <Text style={styles.dialogTitle}>{t('together.joinTitle')}</Text>
+          <Text style={styles.sheetSub}>{t('together.joinSub')}</Text>
           <TextInput
             value={code}
             onChangeText={(v) => { setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setErr(null); }}
             placeholder={t('together.codePlaceholder')}
             placeholderTextColor={colors.textFaint}
-            style={[styles.input, styles.codeInput]}
+            style={styles.codeInput}
             autoFocus
             autoCapitalize="characters"
             maxLength={6}
           />
           {err && <Text style={styles.err}>{err}</Text>}
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg }}>
-            <Button title={t('common.cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-            <Button title={busy ? '…' : t('together.join')} icon="enter" onPress={submit} disabled={busy || code.length < 4} style={{ flex: 1 }} />
+          <View style={{ gap: 8, marginTop: 12 }}>
+            <Button title={busy ? '…' : t('together.join')} onPress={submit} disabled={busy || code.length < 4} />
+            <Button title={t('common.cancel')} variant="secondary" onPress={onClose} />
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -217,32 +229,32 @@ function JoinRoomModal({ visible, onClose, onJoin }: {
 }
 
 const styles = StyleSheet.create({
-  heroSub: { fontSize: 13, color: colors.textMuted, textAlign: 'center', lineHeight: 20, paddingHorizontal: spacing.md },
-  tile: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderWidth: 0.5,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 20,
-    gap: 12,
-  },
-  tileText: { fontSize: 13, fontWeight: '500', color: colors.text },
-  sectionTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginTop: 18, marginBottom: 10 },
-  roomRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  roomEmoji: { fontSize: 30 },
-  roomName: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  roomMeta: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2, letterSpacing: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
-  sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.accentLine },
-  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
-  sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 4, marginBottom: spacing.md, lineHeight: font.small + 6 },
-  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 13, fontSize: font.body, color: colors.text },
-  codeInput: { fontSize: font.h2, fontWeight: '700', textAlign: 'center', letterSpacing: 6 },
-  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.md },
-  emojiBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
-  emojiBtnActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  err: { color: colors.danger, fontSize: font.small, marginTop: 8, fontWeight: '600' },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  lt: { fontSize: 34, fontWeight: '700', color: colors.text, letterSpacing: -0.6, lineHeight: 40, paddingHorizontal: 16 },
+  tiles: { flexDirection: 'row', gap: 10, marginTop: 14, paddingHorizontal: 16 },
+  tile: { flex: 1, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14, minHeight: 84, justifyContent: 'space-between', gap: 8 },
+  tileText: { fontSize: 16, fontWeight: '600', color: colors.text, letterSpacing: -0.3 },
+  sh: { fontSize: 13, color: colors.textMuted, textTransform: 'uppercase', paddingHorizontal: 32, marginTop: 22, marginBottom: 8 },
+  group: { marginHorizontal: 16, borderRadius: 16, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, minHeight: 58 },
+  rowIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  rowEmoji: { fontSize: 16 },
+  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch', paddingRight: 14, paddingVertical: 9, minHeight: 58 },
+  rowSep: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  rowTitle: { fontSize: 17, color: colors.text, letterSpacing: -0.4 },
+  rowSub: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 28 },
+  dialog: { backgroundColor: colors.surface, borderRadius: 22, paddingTop: 20, paddingHorizontal: 18, paddingBottom: 16, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  bottomSheet: { backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
+  handle: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: 14 },
+  sheetTitle: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.3 },
+  dialogTitle: { fontSize: 18, fontWeight: '700', color: colors.text, letterSpacing: -0.3, textAlign: 'center' },
+  sheetSub: { fontSize: 15, color: colors.textMuted, marginTop: 6, marginBottom: 14, lineHeight: 21, textAlign: 'center' },
+  label: { fontSize: 13, color: colors.textMuted, marginTop: 16, marginBottom: 6 },
+  codeInput: { backgroundColor: colors.bgAlt, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 24, fontWeight: '600', textAlign: 'center', letterSpacing: 6, color: colors.text },
+  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  emojiBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  emojiBtnActive: { borderWidth: 2, borderColor: colors.primary },
+  err: { color: colors.danger, fontSize: 13, marginTop: 8, fontWeight: '600', textAlign: 'center' },
 });

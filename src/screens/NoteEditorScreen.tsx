@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TextInput, ScrollView, Pressable,
-  KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Modal,
+  KeyboardAvoidingView, Platform, ActivityIndicator,
 } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
-import { colors, font, radius, spacing, deckColors } from '../theme';
+import { colors, shadow, deckColors } from '../theme';
 import { StackHeader, EmptyState, Button } from '../components/ui';
+import { Sheet, Dialog, DotsMenu, ListGroup, ListRow, IconTile, HeaderButton, ui } from '../components/NotebookUI';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -172,38 +173,39 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StackHeader title="" onBack={nav.pop} right={
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <View style={styles.seg}>
             {(['text', 'summary'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setTab(m)} style={[styles.segItem, tab === m && styles.segItemOn]}>
-                {m === 'summary' && <Ionicons name="sparkles" size={12} color={tab === m ? colors.primary : colors.textMuted} />}
-                <Text style={[styles.segText, tab === m && styles.segTextOn]}>{tr(m === 'text' ? 'note.tab.text' : 'note.tab.summary')}</Text>
+              <Pressable key={m} onPress={() => setTab(m)} style={[styles.segItem, tab === m && styles.segItemOn]}
+                accessibilityRole="tab" accessibilityState={{ selected: tab === m }}>
+                <Text style={[styles.segText, tab === m && styles.segTextOn]} numberOfLines={1}>{tr(m === 'text' ? 'note.tab.text' : 'note.tab.summary')}</Text>
               </Pressable>
             ))}
           </View>
-          <Pressable onPress={() => setMenuOpen(true)} hitSlop={8} style={styles.moreBtn} accessibilityLabel={tr('note.more')}>
-            <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
-          </Pressable>
+          <HeaderButton icon="ellipsis-horizontal" onPress={() => setMenuOpen(true)} label={tr('note.more')} />
         </View>
       } />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
         {tab === 'text' ? (
           <>
             <View style={styles.savedRow}>
-              <Ionicons name="cloud-done-outline" size={14} color={colors.textFaint} />
+              <Ionicons name="cloud-done-outline" size={15} color={colors.textMuted} />
               <Text style={styles.savedText}>{tr('note.saved')} · {tr(countKey('note.words', words), { n: words })}</Text>
             </View>
             <TextInput value={title} onChangeText={onTitle} placeholder={tr('note.namePlaceholder')} placeholderTextColor={colors.textFaint} style={styles.title} />
             {files.length > 0 && (
               <View style={styles.fileRow}>
-                {files.map((f, i) => (
-                  <View key={i} style={[styles.fileChip, { backgroundColor: f.kind === 'pdf' ? colors.dangerSoft : colors.amberSoft }]}>
-                    <Ionicons name={f.kind === 'pdf' ? 'document-text-outline' : 'easel-outline'} size={13} color={f.kind === 'pdf' ? colors.danger : '#EA580C'} />
-                    <Text style={[styles.fileChipText, { color: f.kind === 'pdf' ? colors.danger : '#EA580C' }]} numberOfLines={1}>
-                      {f.name} · {tr(countKey(f.kind === 'pdf' ? 'file.pages' : 'file.slides', f.count), { n: f.count })}
-                    </Text>
-                  </View>
-                ))}
+                {files.map((f, i) => {
+                  const c = f.kind === 'pdf' ? colors.danger : colors.amber;
+                  return (
+                    <View key={i} style={[styles.fileChip, { backgroundColor: f.kind === 'pdf' ? colors.dangerSoft : colors.amberSoft }]}>
+                      <Ionicons name={f.kind === 'pdf' ? 'document-text-outline' : 'easel-outline'} size={13} color={c} />
+                      <Text style={[styles.fileChipText, { color: c }]} numberOfLines={1}>
+                        {f.name} · {tr(countKey(f.kind === 'pdf' ? 'file.pages' : 'file.slides', f.count), { n: f.count })}
+                      </Text>
+                    </View>
+                  );
+                })}
               </View>
             )}
             <TextInput value={body} onChangeText={onBody} placeholder={tr('note.bodyPlaceholder')} placeholderTextColor={colors.textFaint}
@@ -214,176 +216,126 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
           <>
             {note.summary ? (
               <View style={styles.savedRow}>
-                <Ionicons name="sparkles-outline" size={14} color={colors.textFaint} />
+                <Ionicons name="flash-outline" size={15} color={colors.textMuted} />
                 <Text style={styles.savedText}>{tr('note.summaryMeta', { date: new Date(note.summaryAt ?? note.updatedAt).toLocaleDateString(lang) })}</Text>
               </View>
             ) : null}
             <Text style={styles.title}>{title || tr('note.untitled')}</Text>
             {note.summary ? (
-              <View style={{ marginTop: spacing.sm }}><Markdown text={note.summary} /></View>
+              <View style={{ marginTop: 8 }}><Markdown text={note.summary} /></View>
             ) : (
               <View style={styles.emptySummary}>
-                <View style={styles.emptyIcon}><Ionicons name="sparkles" size={22} color={colors.primary} /></View>
+                <IconTile icon="document-text-outline" size={44} />
                 <Text style={styles.emptyTitle}>{tr('note.summaryEmpty')}</Text>
                 <Text style={styles.emptySub}>{tr('note.summaryEmptySub')}</Text>
-                {AI_CAPS.summarize && <Button title={tr('note.tool.summarize')} icon="sparkles" onPress={makeSummary} style={{ marginTop: spacing.md, alignSelf: 'stretch' }} />}
+                {AI_CAPS.summarize && <Button title={tr('note.tool.summarize')} icon="document-text" onPress={makeSummary} style={{ marginTop: 16, alignSelf: 'stretch' }} />}
               </View>
             )}
           </>
         )}
         {msg && (
           <View style={[styles.banner, msg.kind === 'err' ? styles.bErr : msg.kind === 'ok' ? styles.bOk : styles.bInfo]}>
+            <Ionicons name={msg.kind === 'err' ? 'alert-circle' : msg.kind === 'ok' ? 'checkmark-circle' : 'information-circle'} size={20}
+              color={msg.kind === 'err' ? colors.danger : msg.kind === 'ok' ? colors.primary : colors.amber} />
             <Text style={styles.bannerText}>{msg.text}</Text>
           </View>
         )}
       </ScrollView>
 
       <LoadingOverlay visible={busy === 'file'} title={tr('loading.file')} icon="document-text" />
-      <LoadingOverlay
-        visible={busy === 'cards'}
-        title={tr('loading.aiCards')}
-        icon="sparkles"
-      />
-      <LoadingOverlay
-        visible={busy === 'summary'}
-        title={tr('loading.aiSummary')}
-        icon="document-text"
-      />
-      <LoadingOverlay
-        visible={busy === 'photo'}
-        title={tr('loading.aiPhoto')}
-        icon="camera"
-      />
+      <LoadingOverlay visible={busy === 'cards'} title={tr('loading.aiCards')} icon="albums" />
+      <LoadingOverlay visible={busy === 'summary'} title={tr('loading.aiSummary')} icon="document-text" />
+      <LoadingOverlay visible={busy === 'photo'} title={tr('loading.aiPhoto')} icon="camera" />
 
       {tab === 'text' ? (
-        <View style={styles.toolbar}>
-        <ToolButton icon="attach" muted label={tr('note.tool.photo')} active={busy === 'photo' || busy === 'file'} loading={busy === 'photo' || busy === 'file'} onPress={() => setPhotoChooserOpen(true)} />
-        {AI_CAPS.flashcards && <ToolButton icon="sparkles" label={tr('note.tool.cards')} active={busy === 'cards'} loading={busy === 'cards'} onPress={() => makeCards()} />}
-        {AI_CAPS.quiz && <ToolButton icon="help-circle" label={tr('note.tool.quiz')} onPress={() => {
-          if (body.trim().length < 20) { flash('info', tr('note.needMoreTextQuiz')); return; }
-          if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-          nav.push('Quiz', { source: body, title: title.trim() || tr('quizSetup.fromNoteTitle') });
-        }} />}
-        {AI_CAPS.summarize && <ToolButton icon="document-text" label={tr('note.tool.summarize')} active={busy === 'summary'} loading={busy === 'summary'} onPress={makeSummary} />}
+        <View style={[ui.raised, styles.toolbar]}>
+          <ToolButton icon="attach" label={tr('note.tool.photo')} loading={busy === 'photo' || busy === 'file'} onPress={() => setPhotoChooserOpen(true)} />
+          {AI_CAPS.flashcards && <ToolButton icon="albums-outline" label={tr('note.tool.cards')} loading={busy === 'cards'} onPress={() => makeCards()} />}
+          {AI_CAPS.quiz && <ToolButton icon="help-circle-outline" label={tr('note.tool.quiz')} onPress={() => {
+            if (body.trim().length < 20) { flash('info', tr('note.needMoreTextQuiz')); return; }
+            if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
+            nav.push('Quiz', { source: body, title: title.trim() || tr('quizSetup.fromNoteTitle') });
+          }} />}
+          {AI_CAPS.summarize && <ToolButton icon="document-text-outline" label={tr('note.tool.summarize')} loading={busy === 'summary'} onPress={makeSummary} />}
         </View>
       ) : note.summary ? (
         <View style={styles.sumBar}>
-          {AI_CAPS.summarize && <Button title={tr('note.regen')} icon="refresh" variant="secondary" small loading={busy === 'summary'} onPress={makeSummary} style={{ flex: 1 }} />}
-          {AI_CAPS.flashcards && <Button title={tr('note.cardsFromSummary')} icon="albums" loading={busy === 'cards'} small onPress={() => makeCards(note.summary!)} style={{ flex: 1 }} />}
+          {AI_CAPS.summarize && <Button title={tr('note.regen')} variant="secondary" loading={busy === 'summary'} onPress={makeSummary} style={{ flex: 1 }} />}
+          {AI_CAPS.flashcards && <Button title={tr('note.cardsFromSummary')} icon="albums" loading={busy === 'cards'} onPress={() => makeCards(note.summary!)} style={{ flex: 1 }} />}
         </View>
       ) : null}
 
-      {/* Foto chooser — Alert.alert nefunguje na webu */}
-      <Modal visible={photoChooserOpen} transparent animationType="fade" onRequestClose={() => setPhotoChooserOpen(false)}>
-        <Pressable style={styles.modalBg} onPress={() => setPhotoChooserOpen(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.sheetTitle}>{tr('file.addFrom')}</Text>
-            <Text style={styles.sheetSub}>{tr('file.addFromNote')}</Text>
-            {AI_CAPS.vision && (<>
-              <Button title={tr('photo.take')} icon="camera" onPress={() => runPhoto(true)} />
-              <View style={{ height: 8 }} />
-              <Button title={tr('photo.gallery')} icon="images" variant="secondary" onPress={() => runPhoto(false)} />
-              <View style={{ height: 8 }} />
-            </>)}
-            <Button title={tr('file.option')} icon="document-text" variant="secondary" onPress={runFile} />
-            <View style={{ height: 8 }} />
-            <Button title={tr('record.option')} icon="mic" variant="secondary" onPress={() => {
-              setPhotoChooserOpen(false);
-              if (!resolveKey(state.settings.apiKey)) { flash('err', tr('record.needKey')); return; }
-              nav.push('RecordLecture', { noteId: id });
-            }} />
-            <View style={{ height: 8 }} />
-            <Button title={tr('common.cancel')} variant="ghost" onPress={() => setPhotoChooserOpen(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* Přidat z… — Alert.alert nefunguje na webu */}
+      <Sheet visible={photoChooserOpen} onClose={() => setPhotoChooserOpen(false)} title={tr('file.addFrom')} sub={tr('file.addFromNote')}>
+        <ListGroup style={{ marginHorizontal: 0 }}>
+          {AI_CAPS.vision && <ListRow icon="camera-outline" title={tr('photo.take')} onPress={() => runPhoto(true)} />}
+          {AI_CAPS.vision && <ListRow icon="images-outline" title={tr('photo.gallery')} onPress={() => runPhoto(false)} />}
+          <ListRow icon="document-text-outline" title={tr('file.option')} onPress={runFile} />
+          <ListRow icon="mic-outline" title={tr('record.option')} last onPress={() => {
+            setPhotoChooserOpen(false);
+            if (!resolveKey(state.settings.apiKey)) { flash('err', tr('record.needKey')); return; }
+            nav.push('RecordLecture', { noteId: id });
+          }} />
+        </ListGroup>
+        <Button title={tr('common.cancel')} variant="secondary" onPress={() => setPhotoChooserOpen(false)} style={{ marginTop: 12 }} />
+      </Sheet>
 
       {/* Menu pod třemi tečkami */}
-      <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
-        <Pressable style={{ flex: 1 }} onPress={() => setMenuOpen(false)}>
-          <View style={styles.menu}>
-            <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setConfirmDeleteOpen(true); }}>
-              <Ionicons name="trash-outline" size={18} color={colors.danger} />
-              <Text style={[styles.menuText, { color: colors.danger }]}>{tr('note.menuDelete')}</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
+      <DotsMenu visible={menuOpen} onClose={() => setMenuOpen(false)} items={[
+        { label: tr('note.menuDelete'), icon: 'trash-outline', danger: true, onPress: () => { setMenuOpen(false); setConfirmDeleteOpen(true); } },
+      ]} />
 
-      {/* Smazání — vlastní modal místo Alert.alert */}
-      <Modal visible={confirmDeleteOpen} transparent animationType="fade" onRequestClose={() => setConfirmDeleteOpen(false)}>
-        <Pressable style={styles.modalBg} onPress={() => setConfirmDeleteOpen(false)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.sheetTitle}>{tr('note.deleteTitle')}</Text>
-            <Text style={styles.sheetSub}>{tr('note.deleteSub')}</Text>
-            <Button title={tr('common.delete')} icon="trash" variant="danger" onPress={() => { setConfirmDeleteOpen(false); deleteNote(id); nav.pop(); }} />
-            <View style={{ height: 8 }} />
-            <Button title={tr('common.cancel')} variant="ghost" onPress={() => setConfirmDeleteOpen(false)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* Smazání — vlastní dialog místo Alert.alert */}
+      <Dialog visible={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} title={tr('note.deleteTitle')} sub={tr('note.deleteSub')}>
+        <Button title={tr('common.delete')} variant="danger" onPress={() => { setConfirmDeleteOpen(false); deleteNote(id); nav.pop(); }} />
+        <Button title={tr('common.cancel')} variant="secondary" onPress={() => setConfirmDeleteOpen(false)} />
+      </Dialog>
 
       {/* Hotovo – kartičky */}
-      <Modal visible={!!doneDeck} transparent animationType="fade" onRequestClose={() => setDoneDeck(null)}>
-        <Pressable style={styles.modalBg} onPress={() => setDoneDeck(null)}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.sheetTitle}>{tr('note.doneTitle')}</Text>
-            <Text style={styles.sheetSub}>{tr('note.doneSub', { n: doneDeck?.count ?? 0 })}</Text>
-            <Button title={tr('note.openDeck')} icon="albums" onPress={() => { const d = doneDeck; setDoneDeck(null); if (d) { nav.pop(); nav.push('DeckDetail', { deckId: d.id }); } }} />
-            <View style={{ height: 8 }} />
-            <Button title={tr('common.stay')} variant="ghost" onPress={() => setDoneDeck(null)} />
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <Dialog visible={!!doneDeck} onClose={() => setDoneDeck(null)} title={tr('note.doneTitle')} sub={tr('note.doneSub', { n: doneDeck?.count ?? 0 })}>
+        <Button title={tr('note.openDeck')} onPress={() => { const d = doneDeck; setDoneDeck(null); if (d) { nav.pop(); nav.push('DeckDetail', { deckId: d.id }); } }} />
+        <Button title={tr('common.stay')} variant="secondary" onPress={() => setDoneDeck(null)} />
+      </Dialog>
     </KeyboardAvoidingView>
   );
 }
 
-function ToolButton({ icon, label, onPress, loading, active, muted }: {
-  icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; loading?: boolean; active?: boolean; muted?: boolean;
+// Akce ve spodní liště: zelená ikona a popisek pod ní.
+function ToolButton({ icon, label, onPress, loading }: {
+  icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; loading?: boolean;
 }) {
-  // Nástroje s AI jsou v barvě appky, „Přidat“ šedé (zezelená jen při práci).
-  const tint = muted && !active && !loading ? colors.textMuted : colors.primary;
   return (
-    <Pressable onPress={onPress} disabled={loading} style={[styles.toolBtn, { opacity: loading ? 0.6 : 1 }]}>
-      {loading ? <ActivityIndicator color={tint} size="small" /> : <Ionicons name={icon} size={20} color={tint} />}
-      <Text style={[styles.toolLabel, { color: tint }]}>{label}</Text>
+    <Pressable onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label}
+      style={({ pressed }) => [styles.toolBtn, { opacity: loading ? 0.6 : pressed ? 0.6 : 1 }]}>
+      {loading ? <ActivityIndicator color={colors.primary} size="small" style={{ height: 22 }} /> : <Ionicons name={icon} size={22} color={colors.primary} />}
+      <Text style={styles.toolLabel} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '700', color: colors.text, paddingVertical: 6, lineHeight: 32 },
-  body: { fontSize: font.body, color: colors.text, lineHeight: 25, minHeight: 300, paddingTop: 8 },
-  seg: { flexDirection: 'row', backgroundColor: colors.surfaceMuted, borderRadius: 10, padding: 2 },
-  segItem: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
-  segItemOn: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border },
-  segText: { fontSize: font.small, fontWeight: '600', color: colors.textMuted },
+  title: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: -0.6, paddingVertical: 8, lineHeight: 34 },
+  body: { fontSize: 17, color: colors.text, lineHeight: 25, minHeight: 300, paddingTop: 2 },
+  seg: { flexDirection: 'row', width: 170, backgroundColor: colors.bgAlt, borderRadius: 12, padding: 3, gap: 2 },
+  segItem: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 6 },
+  segItemOn: { backgroundColor: colors.surface, ...shadow.soft },
+  segText: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
   segTextOn: { color: colors.text },
-  moreBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  menu: { position: 'absolute', top: 58, right: spacing.md, minWidth: 190, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.border, borderRadius: radius.md, paddingVertical: 4 },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
-  menuText: { fontSize: font.body, fontWeight: '600' },
-  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
-  savedText: { color: colors.textFaint, fontSize: font.tiny, fontWeight: '600' },
-  fileRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
-  fileChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, maxWidth: '100%' },
-  fileChipText: { fontSize: font.tiny, fontWeight: '600', flexShrink: 1 },
-  sumBar: { flexDirection: 'row', gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.md, marginTop: 4 },
-  emptySummary: { alignItems: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.md },
-  emptyIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  emptyTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  emptySub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', marginTop: 4, lineHeight: 19 },
-  toolbar: { flexDirection: 'row', marginHorizontal: spacing.md, marginBottom: spacing.md, marginTop: 4, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, paddingVertical: 4 },
-  toolBtn: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 8 },
-  toolLabel: { fontSize: font.tiny, fontWeight: '700' },
-  banner: { marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
-  bInfo: { backgroundColor: colors.amberSoft, borderColor: colors.amber },
-  bErr: { backgroundColor: '#3a1212', borderColor: colors.danger },
-  bOk: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  bannerText: { color: colors.text, fontSize: font.small, fontWeight: '600', lineHeight: 19 },
-  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
-  sheet: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg, gap: 6 },
-  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
-  sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md },
+  savedRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  savedText: { color: colors.textMuted, fontSize: 13 },
+  fileRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2, marginBottom: 10 },
+  fileChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, height: 24, borderRadius: 12, maxWidth: '100%' },
+  fileChipText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  sumBar: { flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 16, marginTop: 6 },
+  emptySummary: { alignItems: 'center', marginTop: 24, paddingHorizontal: 14 },
+  emptyTitle: { fontSize: 19, fontWeight: '600', color: colors.text, textAlign: 'center', marginTop: 12, letterSpacing: -0.3 },
+  emptySub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: 4, lineHeight: 21 },
+  toolbar: { flexDirection: 'row', justifyContent: 'space-around', marginHorizontal: 16, marginBottom: 16, marginTop: 6, borderRadius: 22, paddingVertical: 8, paddingHorizontal: 4 },
+  toolBtn: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4 },
+  toolLabel: { fontSize: 12, color: colors.primary },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14 },
+  bInfo: { backgroundColor: colors.amberSoft },
+  bErr: { backgroundColor: colors.dangerSoft },
+  bOk: { backgroundColor: colors.primarySoft },
+  bannerText: { flex: 1, color: colors.text, fontSize: 14, lineHeight: 19 },
 });

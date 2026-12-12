@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, TextInput, Platform } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Icon as Ionicons } from '../components/Icon';
-import { colors, font, radius, spacing, deckColors, shadow } from '../theme';
-import { Button, Card, ScreenScroll, StackHeader, EmptyState, SectionHeader } from '../components/ui';
+import { colors, deckColors, shadow } from '../theme';
+import { Button, ScreenScroll, StackHeader, EmptyState, Field } from '../components/ui';
+import { ListHeader, ListGroup, ListRow, CheckCircle, IconTile, Sheet, HeaderButton, nbIconColor, ui } from '../components/NotebookUI';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { todayKey, shortDate, relativeDay, daysBetween } from '../utils';
@@ -61,121 +63,104 @@ export function CalendarScreen() {
   const prevMonth = () => setCursor((c) => c.m === 0 ? { y: c.y - 1, m: 11 } : { y: c.y, m: c.m - 1 });
   const nextMonth = () => setCursor((c) => c.m === 11 ? { y: c.y + 1, m: 0 } : { y: c.y, m: c.m + 1 });
 
+  const trash = (onPress: () => void) => (
+    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('common.delete')}>
+      <Ionicons name="trash-outline" size={20} color={colors.textFaint} />
+    </Pressable>
+  );
+  const dayCount = dayExams.length + dayTasks.length;
+
   return (
     <View style={{ flex: 1 }}>
-      <StackHeader title={t('calendar.title')} onBack={nav.pop} right={
-        <Pressable
-          onPress={() => setCreateOpen(true)}
-          hitSlop={8}
-          style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Ionicons name="add" size={20} color={colors.text} />
-        </Pressable>
-      } />
-      <ScreenScroll>
-        {/* Month header */}
-        <View style={styles.monthBar}>
-          <Pressable onPress={prevMonth} hitSlop={10}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
-          <Text style={styles.monthTitle}>{t(MONTH_KEYS[cursor.m])} {cursor.y}</Text>
-          <Pressable onPress={nextMonth} hitSlop={10}><Ionicons name="chevron-forward" size={22} color={colors.text} /></Pressable>
+      <StackHeader title="" onBack={nav.pop} right={<HeaderButton icon="add" raised onPress={() => setCreateOpen(true)} label={t('common.add')} />} />
+      <ScreenScroll contentStyle={{ paddingHorizontal: 0, paddingTop: 0 }}>
+        <Text style={ui.navTitle}>{t('calendar.title')}</Text>
+
+        {/* Měsíc v jedné vystouplé kartě */}
+        <View style={[ui.raised, styles.monthCard]}>
+          <View style={styles.monthBar}>
+            <Pressable onPress={prevMonth} hitSlop={8} style={styles.monthBtn} accessibilityRole="button"><Ionicons name="chevron-back" size={20} color={colors.primary} /></Pressable>
+            <Text style={styles.monthTitle}>{t(MONTH_KEYS[cursor.m])} {cursor.y}</Text>
+            <Pressable onPress={nextMonth} hitSlop={8} style={styles.monthBtn} accessibilityRole="button"><Ionicons name="chevron-forward" size={20} color={colors.primary} /></Pressable>
+          </View>
+
+          <View style={styles.weekRow}>
+            {WEEKDAY_KEYS.map((w) => (
+              <Text key={w} style={styles.weekDay}>{t(w)}</Text>
+            ))}
+          </View>
+
+          <View style={styles.grid}>
+            {/* Prázdné řádky na konci měsíce se nevykreslí. */}
+            {matrix.slice(0, Math.ceil((matrix.length - [...matrix].reverse().findIndex((x) => x !== null)) / 7) * 7).map((iso, i) => {
+              const isToday = iso === today;
+              const isSelected = iso === selectedISO;
+              const m = iso ? marks[iso] : undefined;
+              const day = iso ? Number(iso.slice(-2)) : '';
+              const dots = m ? (
+                <View style={styles.cellDots}>
+                  {m.exams > 0 && <View style={[styles.dot, { backgroundColor: isSelected ? colors.onPrimary : colors.danger }]} />}
+                  {m.tasks > 0 && <View style={[styles.dot, { backgroundColor: isSelected ? colors.onPrimary : (m.doneAll ? colors.success : colors.amber) }]} />}
+                </View>
+              ) : null;
+              return (
+                <View key={i} style={styles.cellWrap}>
+                  {iso ? (
+                    <Pressable onPress={() => setSelectedISO(iso)} accessibilityRole="button" accessibilityState={{ selected: isSelected }}>
+                      {isSelected ? (
+                        <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.cell}>
+                          <Text style={[styles.cellDay, styles.cellDaySel]}>{day}</Text>
+                          {dots}
+                        </LinearGradient>
+                      ) : (
+                        <View style={[styles.cell, isToday && styles.cellToday]}>
+                          <Text style={[styles.cellDay, isToday && styles.cellDayToday]}>{day}</Text>
+                          {dots}
+                        </View>
+                      )}
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
         </View>
 
-        {/* Weekday labels */}
-        <View style={styles.weekRow}>
-          {WEEKDAY_KEYS.map((w, i) => (
-            <Text key={w} style={[styles.weekDay, (i === 5 || i === 6) && { color: colors.textMuted }]}>{t(w)}</Text>
-          ))}
-        </View>
+        {/* Vybraný den */}
+        <ListHeader title={`${shortDate(selectedISO, lang)} · ${relativeDay(selectedISO, lang)}`} right={`+ ${t('common.add')}`} onRight={() => setCreateOpen(true)} />
 
-        {/* Grid */}
-        <View style={styles.grid}>
-          {matrix.map((iso, i) => {
-            const isToday = iso === today;
-            const isSelected = iso === selectedISO;
-            const m = iso ? marks[iso] : undefined;
-            const day = iso ? Number(iso.slice(-2)) : '';
-            return (
-              <Pressable key={i} onPress={() => iso && setSelectedISO(iso)} style={[
-                styles.cell,
-                isSelected && styles.cellSelected,
-                isToday && !isSelected && styles.cellToday,
-              ]}>
-                {iso ? (
-                  <>
-                    <Text style={[styles.cellDay, isSelected && { color: '#fff' }, isToday && !isSelected && { color: colors.primary, fontWeight: '700' }]}>{day}</Text>
-                    {m && (
-                      <View style={styles.cellDots}>
-                        {m.exams > 0 && <View style={[styles.dot, { backgroundColor: isSelected ? '#fff' : colors.danger }]} />}
-                        {m.tasks > 0 && <View style={[styles.dot, { backgroundColor: isSelected ? '#fff' : (m.doneAll ? colors.success : colors.amber) }]} />}
-                      </View>
-                    )}
-                  </>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Selected day */}
-        <View style={styles.dayHeader}>
-          <Text style={styles.dayTitle}>
-            {shortDate(selectedISO, lang)} · {relativeDay(selectedISO, lang)}
-          </Text>
-          <Pressable onPress={() => setCreateOpen(true)} style={styles.addInline} hitSlop={6}>
-            <Ionicons name="add" size={16} color={colors.primary} />
-            <Text style={styles.addInlineText}>{t('common.add')}</Text>
-          </Pressable>
-        </View>
-
-        {dayExams.length === 0 && dayTasks.length === 0 ? (
+        {dayCount === 0 ? (
           <EmptyState icon="calendar-clear-outline" title={t('calendar.emptyTitle')} subtitle={t('calendar.emptySub')} />
-        ) : null}
-
-        {dayExams.map((ex) => (
-          <Card key={ex.id} style={{ marginBottom: 8, borderLeftWidth: 4, borderLeftColor: ex.color }}>
-            <View style={styles.itemRow}>
-              <View style={styles.examBadge}><Ionicons name="school" size={14} color="#fff" /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.itemTitle}>{ex.title}</Text>
-                {ex.subject ? <Text style={styles.itemSub}>{ex.subject} · {t('calendar.examLower')}</Text> : <Text style={styles.itemSub}>{t('calendar.exam')}</Text>}
-              </View>
-              <Pressable onPress={() => deleteExam(ex.id)} hitSlop={8}><Ionicons name="trash-outline" size={18} color={colors.danger} /></Pressable>
-            </View>
-          </Card>
-        ))}
-
-        {dayTasks.map((t) => (
-          <Card key={t.id} style={{ marginBottom: 8 }}>
-            <View style={styles.itemRow}>
-              <Pressable onPress={() => toggleTask(t.id)} style={[styles.checkbox, t.done && { backgroundColor: colors.primary, borderColor: colors.primary }]} hitSlop={6}>
-                {t.done && <Ionicons name="checkmark" size={14} color="#fff" />}
-              </Pressable>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.itemTitle, t.done && { textDecorationLine: 'line-through', color: colors.textMuted }]}>{t.title}</Text>
-                {t.note ? <Text style={styles.itemSub} numberOfLines={2}>{t.note}</Text> : null}
-              </View>
-              <Pressable onPress={() => deleteTask(t.id)} hitSlop={8}><Ionicons name="trash-outline" size={18} color={colors.danger} /></Pressable>
-            </View>
-          </Card>
-        ))}
+        ) : (
+          <ListGroup>
+            {dayExams.map((ex, i) => (
+              <ListRow key={ex.id} icon="school-outline" iconColor={nbIconColor(ex.color)} title={ex.title} wrap
+                sub={ex.subject ? `${ex.subject} · ${t('calendar.examLower')}` : t('calendar.exam')}
+                trail={trash(() => deleteExam(ex.id))} last={i === dayCount - 1} />
+            ))}
+            {dayTasks.map((tk, i) => (
+              <ListRow key={tk.id} title={tk.title} sub={tk.note || undefined} wrap
+                lead={<Pressable onPress={() => toggleTask(tk.id)} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: tk.done }}><CheckCircle on={tk.done} /></Pressable>}
+                titleStyle={tk.done ? { textDecorationLine: 'line-through', color: colors.textMuted } : undefined}
+                trail={trash(() => deleteTask(tk.id))} last={dayExams.length + i === dayCount - 1} />
+            ))}
+          </ListGroup>
+        )}
 
         {upcoming.length > 0 && (
           <>
-            <SectionHeader title={t('calendar.upcomingExams')} />
-            {upcoming.map((ex) => {
-              const d = daysBetween(today, ex.dateISO);
-              return (
-                <Card key={ex.id} style={{ marginBottom: 8 }} onPress={() => { setSelectedISO(ex.dateISO); setCursor({ y: Number(ex.dateISO.slice(0, 4)), m: Number(ex.dateISO.slice(5, 7)) - 1 }); }}>
-                  <View style={styles.itemRow}>
-                    <View style={[styles.examBadge, { backgroundColor: ex.color }]}><Ionicons name="school" size={14} color="#fff" /></View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.itemTitle}>{ex.title}</Text>
-                      <Text style={styles.itemSub}>{shortDate(ex.dateISO, lang)} · {t(d === 1 ? 'calendar.inDays1' : d < 5 ? 'calendar.inDays2' : 'calendar.inDays5', { n: d })}</Text>
-                    </View>
-                  </View>
-                </Card>
-              );
-            })}
+            <ListHeader title={t('calendar.upcomingExams')} />
+            <ListGroup>
+              {upcoming.map((ex, i) => {
+                const d = daysBetween(today, ex.dateISO);
+                return (
+                  <ListRow key={ex.id} icon="school-outline" iconColor={nbIconColor(ex.color)} title={ex.title}
+                    sub={`${shortDate(ex.dateISO, lang)} · ${t(d === 1 ? 'calendar.inDays1' : d < 5 ? 'calendar.inDays2' : 'calendar.inDays5', { n: d })}`}
+                    onPress={() => { setSelectedISO(ex.dateISO); setCursor({ y: Number(ex.dateISO.slice(0, 4)), m: Number(ex.dateISO.slice(5, 7)) - 1 }); }}
+                    last={i === upcoming.length - 1} />
+                );
+              })}
+            </ListGroup>
           </>
         )}
       </ScreenScroll>
@@ -210,50 +195,46 @@ function CreateModal({ visible, initialISO, onClose, onCreateTask, onCreateExam 
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.modalBg} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <View style={styles.kindRow}>
-            <Pressable onPress={() => setKind('task')} style={[styles.kindBtn, kind === 'task' && styles.kindBtnActive]}>
-              <Ionicons name="checkbox-outline" size={18} color={kind === 'task' ? '#fff' : colors.textMuted} />
-              <Text style={[styles.kindText, kind === 'task' && { color: '#fff' }]}>{t('calendar.kindTask')}</Text>
-            </Pressable>
-            <Pressable onPress={() => setKind('exam')} style={[styles.kindBtn, kind === 'exam' && styles.kindBtnActive]}>
-              <Ionicons name="school-outline" size={18} color={kind === 'exam' ? '#fff' : colors.textMuted} />
-              <Text style={[styles.kindText, kind === 'exam' && { color: '#fff' }]}>{t('calendar.exam')}</Text>
-            </Pressable>
+    <Sheet visible={visible} onClose={onClose} title={t('common.add')}>
+      <View style={styles.seg}>
+        {(['task', 'exam'] as const).map((k) => (
+          <Pressable key={k} onPress={() => setKind(k)} style={[styles.segItem, kind === k && styles.segItemOn]}
+            accessibilityRole="tab" accessibilityState={{ selected: kind === k }}>
+            <Text style={[styles.segText, kind === k && styles.segTextOn]} numberOfLines={1}>{k === 'task' ? t('calendar.kindTask') : t('calendar.exam')}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={{ height: 14 }} />
+      <Field value={title} onChangeText={setTitle} placeholder={kind === 'task' ? t('calendar.taskPlaceholder') : t('calendar.examNamePlaceholder')} autoFocus />
+      <View style={{ height: 8 }} />
+
+      {kind === 'exam' ? (
+        <Field value={subject} onChangeText={setSubject} placeholder={t('calendar.subjectPlaceholder')} />
+      ) : (
+        <Field value={note} onChangeText={setNote} placeholder={t('calendar.notePlaceholder')} multiline style={{ minHeight: 64 }} />
+      )}
+      <DateField value={dateISO} onChange={setDateISO} />
+
+      {kind === 'exam' && (
+        <>
+          <Text style={styles.pickLabel}>{t('calendar.color')}</Text>
+          <View style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap' }}>
+            {deckColors.map((c) => (
+              <Pressable key={c} onPress={() => setColor(c)} style={[styles.swRing, color === c && { borderColor: colors.primary }]}
+                accessibilityRole="radio" accessibilityState={{ checked: color === c }}>
+                <View style={[styles.colorPick, { backgroundColor: c }]} />
+              </Pressable>
+            ))}
           </View>
+        </>
+      )}
 
-          <TextInput value={title} onChangeText={setTitle} placeholder={kind === 'task' ? t('calendar.taskPlaceholder') : t('calendar.examNamePlaceholder')} placeholderTextColor={colors.textFaint} style={styles.input} autoFocus />
-          <View style={{ height: 8 }} />
-
-          {kind === 'exam' ? (
-            <TextInput value={subject} onChangeText={setSubject} placeholder={t('calendar.subjectPlaceholder')} placeholderTextColor={colors.textFaint} style={styles.input} />
-          ) : (
-            <TextInput value={note} onChangeText={setNote} placeholder={t('calendar.notePlaceholder')} placeholderTextColor={colors.textFaint} style={[styles.input, { minHeight: 60 }]} multiline />
-          )}
-          <View style={{ height: 8 }} />
-          <DateField value={dateISO} onChange={setDateISO} />
-
-          {kind === 'exam' && (
-            <>
-              <Text style={styles.pickLabel}>{t('calendar.color')}</Text>
-              <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-                {deckColors.map((c) => (
-                  <Pressable key={c} onPress={() => setColor(c)} style={[styles.colorPick, { backgroundColor: c }, color === c && styles.colorPickActive]} />
-                ))}
-              </View>
-            </>
-          )}
-
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.lg }}>
-            <Button title={t('common.cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-            <Button title={t('common.add')} icon="checkmark" onPress={create} disabled={!valid} style={{ flex: 1 }} />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
+        <Button title={t('common.cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+        <Button title={t('common.add')} onPress={create} disabled={!valid} style={{ flex: 1 }} />
+      </View>
+    </Sheet>
   );
 }
 
@@ -265,7 +246,7 @@ function DateField({ value, onChange }: { value: string; onChange: (iso: string)
         <Text style={styles.pickLabel}>{t('calendar.date')}</Text>
         {/* @ts-ignore — RN-web passes <input type> through */}
         <input type="date" value={value} onChange={(e: any) => onChange(e.target.value)}
-          style={{ background: colors.surfaceMuted, border: `1px solid ${colors.border}`, borderRadius: 10, padding: '12px 14px', fontSize: 15, color: colors.text, width: '100%', fontFamily: 'inherit' as any }} />
+          style={{ background: colors.bgAlt, border: 0, outline: 'none', borderRadius: 12, padding: '13px 14px', fontSize: 17, color: colors.text, width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' as any, colorScheme: 'light dark' as any }} />
       </View>
     );
   }
@@ -281,35 +262,28 @@ function formatHuman(iso: string): string { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)
 function parseHuman(s: string): string { const m = s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/); if (!m) return s; let [, d, mo, y] = m; if (y.length === 2) y = '20' + y; return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`; }
 
 const styles = StyleSheet.create({
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
-  monthTitle: { fontSize: 15, fontWeight: '600', color: colors.text, letterSpacing: 0.3 },
-  weekRow: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: 4 },
-  weekDay: { flex: 1, textAlign: 'center', fontSize: font.tiny, color: colors.textFaint, fontWeight: '700', letterSpacing: 0.5 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: '14.2857%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: 2 },
-  cellSelected: { backgroundColor: colors.primary, borderRadius: radius.md },
-  cellToday: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.md },
-  cellDay: { fontSize: font.small, color: colors.text, fontWeight: '600' },
-  cellDots: { flexDirection: 'row', gap: 3, marginTop: 2 },
+  monthCard: { marginHorizontal: 16, marginTop: 12, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 10 },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6, paddingBottom: 10 },
+  monthBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  monthTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
+  weekRow: { flexDirection: 'row', paddingBottom: 4 },
+  weekDay: { flex: 1, textAlign: 'center', fontSize: 12, color: colors.textMuted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
+  cellWrap: { width: '14.2857%', height: 40, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  cellToday: { borderWidth: 1.5, borderColor: colors.primary },
+  cellDay: { fontSize: 16, color: colors.text, fontVariant: ['tabular-nums'] },
+  cellDaySel: { color: colors.onPrimary, fontWeight: '600' },
+  cellDayToday: { color: colors.primary, fontWeight: '600' },
+  cellDots: { position: 'absolute', bottom: 4, flexDirection: 'row', gap: 2 },
   dot: { width: 5, height: 5, borderRadius: 3 },
-  dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
-  dayTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
-  addInline: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
-  addInlineText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  itemTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  itemSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
-  checkbox: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
-  examBadge: { width: 28, height: 28, borderRadius: 8, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
-  modalBg: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xxl },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
-  kindRow: { flexDirection: 'row', gap: 8, marginBottom: spacing.md },
-  kindBtn: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
-  kindBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  kindText: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
-  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11, fontSize: font.body, color: colors.text },
-  pickLabel: { fontSize: font.small, fontWeight: '700', color: colors.textMuted, marginTop: spacing.md, marginBottom: spacing.sm },
-  colorPick: { width: 36, height: 36, borderRadius: 9999 },
-  colorPickActive: { borderWidth: 3, borderColor: colors.text },
+  seg: { flexDirection: 'row', backgroundColor: colors.bgAlt, borderRadius: 12, padding: 3, gap: 2 },
+  segItem: { flex: 1, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: 6 },
+  segItemOn: { backgroundColor: colors.surface, ...shadow.soft },
+  segText: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
+  segTextOn: { color: colors.text },
+  input: { backgroundColor: colors.bgAlt, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontSize: 17, color: colors.text },
+  pickLabel: { fontSize: 13, color: colors.textMuted, marginTop: 14, marginBottom: 6, marginHorizontal: 2 },
+  swRing: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  colorPick: { width: 30, height: 30, borderRadius: 15 },
 });

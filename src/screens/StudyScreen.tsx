@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Modal, ScrollView, ActivityIndicator } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
-import { colors, font, radius, spacing, shadow } from '../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -40,6 +41,12 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
   const [done, setDone] = useState(0);
   const [explainOpen, setExplainOpen] = useState(false);
   const flip = useRef(new Animated.Value(0)).current;
+  // Odpověď se rozsvítí až po vykreslení: animace se spustí, když je zadní
+  // strana už na obrazovce (jinak ji odpojení přední strany zastaví).
+  useEffect(() => {
+    if (showBack) Animated.spring(flip, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
+  }, [showBack, flip]);
+
 
   if (startPool.length === 0) {
     return (
@@ -54,11 +61,7 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
   const finished = queue.length === 0;
   const card = queue[0];
 
-  const reveal = () => {
-    setShowBack(true);
-    Animated.spring(flip, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
-  };
-
+  const reveal = () => setShowBack(true);
   const answer = (knew: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     // SRS bookkeeping: "Vím" = good (2), "Nevím" = again (0). Same logic, two buttons.
@@ -87,19 +90,18 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
       <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${progress * 100}%` }]} /></View>
 
       <View style={styles.cardArea}>
-        <Pressable onPress={!showBack ? reveal : undefined} style={{ width: '100%' }}>
+        <Pressable onPress={!showBack ? reveal : undefined} style={{ flex: 1 }}>
           <View style={styles.flashcard}>
             {!showBack ? (
-              <Animated.View style={{ opacity: frontOpacity, alignItems: 'center' }}>
+              <Animated.View key="front" style={{ opacity: frontOpacity, flex: 1 }}>
                 <Text style={styles.qLabel}>{t('study.question')}</Text>
-                <Text style={styles.front}>{card.front}</Text>
-                <View style={styles.tapHint}><Ionicons name="hand-left-outline" size={14} color={colors.textFaint} /><Text style={styles.tapHintText}>{t('study.tapForAnswer')}</Text></View>
+                <Text style={[styles.front, { marginTop: 'auto' }]}>{card.front}</Text>
+                <View style={styles.tapHint}><Ionicons name="hand-left-outline" size={16} color={colors.textMuted} /><Text style={styles.tapHintText}>{t('study.tapForAnswer')}</Text></View>
               </Animated.View>
             ) : (
-              <Animated.View style={{ opacity: backOpacity, alignItems: 'center' }}>
+              <Animated.View key="back" style={{ opacity: backOpacity, flex: 1 }}>
                 <Text style={styles.qLabel}>{t('study.answer')}</Text>
-                <Text style={styles.front}>{card.front}</Text>
-                <View style={styles.divider} />
+                <Text style={[styles.front, { marginTop: 'auto' }]}>{card.front}</Text>
                 <Text style={styles.back}>{card.back}</Text>
               </Animated.View>
             )}
@@ -112,16 +114,14 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
           <Button title={t('study.showAnswer')} icon="eye" onPress={reveal} />
         ) : (
           <>
-          {AI_CAPS.explain && <Button title={t('study.explainDifferently')} variant="ghost" small onPress={() => setExplainOpen(true)} style={{ marginBottom: 8 }} />}
+          {AI_CAPS.explain && (
+            <View style={{ alignItems: 'center', marginBottom: 8 }}>
+              <Button title={t('study.explainDifferently')} icon="bulb-outline" variant="ghost" small onPress={() => setExplainOpen(true)} />
+            </View>
+          )}
           <View style={styles.gradeRow}>
-            <Pressable onPress={() => answer(false)} style={[styles.gradeBtn, { backgroundColor: '#EF4444' }]}>
-              <Ionicons name="close" size={20} color="#fff" />
-              <Text style={styles.gradeText}>{t('study.dontKnow')}</Text>
-            </Pressable>
-            <Pressable onPress={() => answer(true)} style={[styles.gradeBtn, { backgroundColor: '#16A34A' }]}>
-              <Ionicons name="checkmark" size={20} color="#fff" />
-              <Text style={styles.gradeText}>{t('study.know')}</Text>
-            </Pressable>
+            <Button title={t('study.dontKnow')} icon="close" variant="danger" onPress={() => answer(false)} style={{ flex: 1 }} />
+            <Button title={t('study.know')} icon="checkmark" onPress={() => answer(true)} style={{ flex: 1 }} />
           </View>
           </>
         )}
@@ -162,7 +162,7 @@ function ExplainModal({ visible, onClose, front, back, t }: {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' }}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <View style={styles.explainSheet}>
           <View style={styles.explainHandle} />
@@ -172,14 +172,14 @@ function ExplainModal({ visible, onClose, front, back, t }: {
             {STYLES.map((s) => (
               <Pressable key={s.id} onPress={() => run(s.id)} disabled={loading !== null}
                 style={[styles.styleChip, loading === s.id && styles.styleChipActive]}>
-                <Text style={styles.styleChipText}>{s.label}</Text>
+                <Text style={[styles.styleChipText, loading === s.id && { color: colors.onPrimary }]}>{s.label}</Text>
               </Pressable>
             ))}
           </View>
           <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ paddingVertical: 4 }}>
             {loading !== null && <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />}
             {err && <Text style={styles.explainErr}>{err}</Text>}
-            {text && <Text style={styles.explainText}>{text}</Text>}
+            {text && <View style={styles.explainBox}><Text style={styles.explainText}>{text}</Text></View>}
           </ScrollView>
           <Button title={t('common.close')} variant="secondary" onPress={onClose} style={{ marginTop: spacing.sm }} />
         </View>
@@ -190,41 +190,46 @@ function ExplainModal({ visible, onClose, front, back, t }: {
 
 function FinishView({ count, onClose, onAgain, t }: { count: number; onClose: () => void; onAgain: () => void; t: (k: string, v?: any) => string }) {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 8 }}>
-      <Text style={{ fontSize: 56 }}>🎉</Text>
-      <Text style={{ fontSize: font.h2, fontWeight: '700', color: colors.text }}>{t('study.finished')}</Text>
-      <Text style={{ fontSize: font.body, color: colors.textMuted, textAlign: 'center' }}>{t('study.reviewed', { n: count, xp: count * 3 })}</Text>
-      <View style={{ height: spacing.lg }} />
-      <Button title={t('study.homeBtn')} icon="home" onPress={onAgain} style={{ alignSelf: 'stretch' }} />
-      <Button title={t('study.backToDeck')} variant="secondary" onPress={onClose} style={{ alignSelf: 'stretch' }} />
+    <View style={{ flex: 1, justifyContent: 'center', padding: 16 }}>
+      <View style={{ alignItems: 'center', paddingHorizontal: 14 }}>
+        <LinearGradient colors={colors.tile} style={styles.doneIcon}>
+          <Ionicons name="checkmark-circle-outline" size={32} color={colors.primary} />
+        </LinearGradient>
+        <Text style={styles.doneTitle}>{t('study.finished')}</Text>
+        <Text style={styles.doneSub}>{t('study.reviewed', { n: count, xp: count * 3 })}</Text>
+      </View>
+      <View style={{ gap: 10, marginTop: 24 }}>
+        <Button title={t('study.homeBtn')} icon="home" onPress={onAgain} />
+        <Button title={t('study.backToDeck')} variant="secondary" onPress={onClose} />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  progressTrack: { height: 6, backgroundColor: colors.bgAlt, marginHorizontal: spacing.lg, borderRadius: 3, overflow: 'hidden' },
-  progressFill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
-  cardArea: { flex: 1, justifyContent: 'center', padding: spacing.lg },
-  flashcard: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl, minHeight: 320, alignItems: 'center', justifyContent: 'center', ...shadow.card },
-  qLabel: { fontSize: font.tiny, fontWeight: '700', color: colors.textFaint, letterSpacing: 1, marginBottom: spacing.lg },
-  front: { fontSize: font.h2, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  divider: { height: 1, backgroundColor: colors.border, alignSelf: 'stretch', marginVertical: spacing.lg },
-  back: { fontSize: font.body, color: colors.text, textAlign: 'center', lineHeight: 24 },
-  tapHint: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing.xl },
-  tapHintText: { fontSize: font.small, color: colors.textFaint, fontWeight: '600' },
-  footer: { padding: spacing.lg },
-  gradeRow: { flexDirection: 'row', gap: 12 },
-  gradeBtn: { flex: 1, paddingVertical: 16, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, ...shadow.soft },
-  gradeText: { color: '#fff', fontWeight: '700', fontSize: font.body },
-  explainSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderColor: colors.accentLine, padding: spacing.lg, paddingBottom: spacing.xl },
-  explainHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
-  explainTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
-  explainSub: { fontSize: font.small, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
-  styleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md },
-  styleChip: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
-  styleChipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  styleChipText: { fontWeight: '700', color: colors.text, fontSize: font.small },
-  explainText: { fontSize: font.body, color: colors.text, lineHeight: 23 },
-  explainErr: { fontSize: font.small, color: colors.danger, fontWeight: '600' },
-  explainHint: { fontSize: font.small, color: colors.textFaint, textAlign: 'center', paddingVertical: spacing.md },
+  progressTrack: { height: 4, backgroundColor: colors.bgAlt, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: 4, backgroundColor: colors.primary, borderRadius: 2 },
+  cardArea: { flex: 1, padding: 16 },
+  flashcard: { flex: 1, minHeight: 320, backgroundColor: colors.surface, borderRadius: 24, padding: 22, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  qLabel: { fontSize: 12, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.6 },
+  front: { fontSize: 24, fontWeight: '600', color: colors.text, letterSpacing: -0.5, lineHeight: 30 },
+  back: { fontSize: 20, color: colors.text, lineHeight: 27, marginTop: 14, paddingTop: 14, borderTopWidth: 0.5, borderTopColor: colors.border },
+  tapHint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 'auto', paddingTop: 20 },
+  tapHintText: { fontSize: 14, color: colors.textMuted },
+  footer: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 },
+  gradeRow: { flexDirection: 'row', gap: 10 },
+  doneIcon: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 12, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  doneTitle: { fontSize: 26, fontWeight: '600', color: colors.text, letterSpacing: -0.3 },
+  doneSub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', lineHeight: 21, marginTop: 4 },
+  explainSheet: { backgroundColor: colors.surface, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 34 },
+  explainHandle: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: 10 },
+  explainTitle: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.4 },
+  explainSub: { fontSize: 15, color: colors.textMuted, marginTop: 3, marginBottom: 12 },
+  styleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+  styleChip: { height: 34, paddingHorizontal: 14, borderRadius: 17, justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  styleChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  styleChipText: { fontWeight: '500', color: colors.text, fontSize: 15 },
+  explainBox: { backgroundColor: colors.surfaceMuted, borderRadius: 16, padding: 15 },
+  explainText: { fontSize: 16, color: colors.text, lineHeight: 23 },
+  explainErr: { fontSize: 15, color: colors.danger },
 });

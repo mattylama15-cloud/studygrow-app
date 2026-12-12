@@ -4,8 +4,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
-import { colors, font, radius, spacing, deckColors } from '../theme';
-import { StackHeader, Button } from '../components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, spacing, shadow, deckColors } from '../theme';
+import { StackHeader, Button, SectionHeader } from '../components/ui';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -159,7 +160,7 @@ export function QuickCheckScreen() {
         <View style={styles.body}>
           <View style={styles.qTop}>
             <Text style={styles.muted}>{t('quickCheck.question', { n: idx + 1, total: qs.length })}</Text>
-            <View style={styles.timer}><Ionicons name="time-outline" size={15} color={left <= 60 ? colors.danger : colors.text} /><Text style={[styles.timerText, left <= 60 && { color: colors.danger }]}>{mm}</Text></View>
+            <View style={styles.timer}><Ionicons name="time-outline" size={15} color={left <= 60 ? colors.danger : colors.textMuted} /><Text style={[styles.timerText, left <= 60 && { color: colors.danger }]}>{mm}</Text></View>
           </View>
           <View style={styles.track}><View style={[styles.fill, { width: `${(idx / qs.length) * 100}%` }]} /></View>
           <Text style={styles.question}>{q.question}</Text>
@@ -171,8 +172,8 @@ export function QuickCheckScreen() {
               <Pressable key={i} onPress={() => choose(i)} accessibilityRole="button"
                 style={[styles.opt, show && correct && styles.optOk, show && mine && !correct && styles.optBad]}>
                 <Text style={styles.optText}>{o}</Text>
-                {show && correct && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
-                {show && mine && !correct && <Ionicons name="close-circle" size={18} color={colors.danger} />}
+                {show && correct && <Ionicons name="checkmark-circle" size={20} color={colors.primary} weight="fill" />}
+                {show && mine && !correct && <Ionicons name="close" size={20} color={colors.danger} weight="bold" />}
               </Pressable>
             );
           })}
@@ -193,47 +194,47 @@ export function QuickCheckScreen() {
     return (
       <View style={{ flex: 1 }}>
         <StackHeader title={t('quickCheck.resultTitle')} onBack={nav.pop} />
-        <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
-          <Text style={styles.resultNum}>{real} %</Text>
-          <Text style={styles.resultSub}>{t('quickCheck.correctOf', { n: correct, total: qs.length })}</Text>
+        <ScrollView contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}>
+          <View style={[styles.resultCard, styles.raised]}>
+            <Text style={styles.resultNum}>{real} %</Text>
+            <Text style={styles.resultSub}>{t('quickCheck.correctOf', { n: correct, total: qs.length })}</Text>
 
-          {/* Jeden pruh: výplň = skutečnost, svislá značka = odhad */}
-          <View style={styles.barWrap}>
-            <Text style={[styles.markLbl, { left: `${g}%` }]}>{t('quickCheck.guessMark', { n: g })}</Text>
-            <View style={styles.bar}><View style={[styles.barFill, { width: `${real}%`, backgroundColor: tone }]} /></View>
-            <View style={[styles.mark, { left: `${g}%` }]} />
+            {/* Jeden pruh: výplň = skutečnost, svislá značka = odhad */}
+            <View style={styles.barWrap}>
+              <Text style={[styles.markLbl, { left: `${g}%` }]}>{t('quickCheck.guessMark', { n: g })}</Text>
+              <View style={styles.bar}><View style={[styles.barFill, { width: `${real}%`, backgroundColor: tone }]} /></View>
+              <View style={[styles.mark, { left: `${g}%` }]} />
+            </View>
+            <Text style={[styles.verdictLine, { color: tone }]}>{t(`quickCheck.verdict.${verdict}`, { n: Math.abs(diff) })}</Text>
           </View>
-          <Text style={[styles.verdictLine, { color: tone }]}>{t(`quickCheck.verdict.${verdict}`, { n: Math.abs(diff) })}</Text>
 
           {wrong.length > 0 && (
             <>
-              <View style={styles.listHead}>
-                <Text style={styles.section}>{t('quickCheck.review')}</Text>
-                <Text style={styles.muted}>{wrong.length}</Text>
-              </View>
-              <View style={styles.list}>
+              <SectionHeader title={`${t('quickCheck.review')} · ${wrong.length}`} />
+              <View style={[styles.group, styles.raised]}>
                 {shown.map((q, i) => (
-                  <View key={i} style={[styles.li, i === shown.length - 1 && { borderBottomWidth: 0 }]}>
-                    <Text style={styles.liQ}>{q.question}</Text>
-                    <Text style={styles.liA}>{q.options[q.answerIndex]}</Text>
+                  <View key={i} style={styles.liRow}>
+                    <View style={[styles.li, i < shown.length - 1 && styles.rowSep]}>
+                      <Text style={styles.liQ}>{q.question}</Text>
+                      <Text style={styles.liA}>{t('coach.correctAnswer')} <Text style={{ color: colors.text }}>{q.options[q.answerIndex]}</Text></Text>
+                    </View>
                   </View>
                 ))}
               </View>
               {wrong.length > 3 && !showAll && (
-                <Pressable onPress={() => setShowAll(true)} hitSlop={8} style={{ alignSelf: 'center', marginTop: spacing.sm }}>
-                  <Text style={styles.more}>{t('quickCheck.showMore', { n: wrong.length - 3 })}</Text>
-                </Pressable>
+                <View style={{ alignItems: 'center', marginTop: 6 }}>
+                  <Button title={t('quickCheck.showMore', { n: wrong.length - 3 })} variant="ghost" small onPress={() => setShowAll(true)} />
+                </View>
               )}
             </>
           )}
 
-          <View style={{ height: spacing.xl }} />
-          {wrong.length > 0 && (deckDone
-            ? <Text style={[styles.muted, { textAlign: 'center', marginBottom: spacing.md }]}>{t('quickCheck.deckDone')}</Text>
-            : <Button title={t('quickCheck.makeDeck', { n: wrong.length })} icon="albums" onPress={makeDeck} />)}
-          <Pressable onPress={nav.pop} style={styles.doneBtn} accessibilityRole="button">
-            <Text style={styles.doneText}>{t('quickCheck.done')}</Text>
-          </Pressable>
+          <View style={styles.resultBtns}>
+            {wrong.length > 0 && (deckDone
+              ? <Text style={[styles.muted, { textAlign: 'center' }]}>{t('quickCheck.deckDone')}</Text>
+              : <Button title={t('quickCheck.makeDeck', { n: wrong.length })} icon="albums" onPress={makeDeck} />)}
+            <Button title={t('quickCheck.done')} variant="secondary" onPress={nav.pop} />
+          </View>
         </ScrollView>
       </View>
     );
@@ -245,15 +246,15 @@ export function QuickCheckScreen() {
     const isOpen = open === kind;
     const chosen = sel?.kind === kind;
     return (
-      <View style={[styles.sec, chosen && styles.secOn]}>
+      <View style={[styles.sec, styles.raised, chosen && styles.secOn]}>
         <Pressable onPress={() => setOpen(isOpen ? null : kind)} style={styles.secHead} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}>
-          <View style={styles.secIcon}><Ionicons name={icon} size={18} color={colors.primary} /></View>
+          <LinearGradient colors={colors.tile} style={styles.secIcon}><Ionicons name={icon} size={19} color={colors.primary} /></LinearGradient>
           <View style={{ flex: 1 }}>
             <Text style={styles.secTitle}>{title}</Text>
             {chosen && !isOpen && <Text style={styles.secPicked} numberOfLines={1}>{label}</Text>}
           </View>
           <Text style={styles.secCount}>{count}</Text>
-          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textFaint} />
+          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={15} color={colors.textFaint} />
         </Pressable>
         {isOpen && (count === 0 ? <Text style={styles.secEmpty}>{empty}</Text> : rows)}
       </View>
@@ -269,7 +270,7 @@ export function QuickCheckScreen() {
           <Text style={styles.itemTitle} numberOfLines={1}>{title}</Text>
           <Text style={styles.itemMeta}>{meta}</Text>
         </View>
-        {on && <Ionicons name="checkmark-circle" size={20} color={colors.primary} />}
+        {!disabled && <View style={[styles.radio, on && styles.radioOn]}>{on && <View style={styles.radioDot} />}</View>}
       </Pressable>
     );
   };
@@ -277,7 +278,7 @@ export function QuickCheckScreen() {
   return (
     <View style={{ flex: 1 }}>
       <StackHeader title={t('quickCheck.title')} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 }}>
         {section('quiz', 'checkbox-outline', t('quickCheck.tests'), quizzes.length, t('quickCheck.emptyTests'),
           quizzes.map((q) => row('quiz', q.id, q.title || t('note.untitled'), t(countKey('quickCheck.nQuestions', q.questions.length), { n: q.questions.length }))))}
         {section('note', 'document-text-outline', t('quickCheck.notes'), notes.length, t('quickCheck.emptyNotes'),
@@ -285,66 +286,78 @@ export function QuickCheckScreen() {
         {section('deck', 'albums-outline', t('quickCheck.decks'), decks.length, t('quickCheck.emptyDecks'),
           decks.map(({ d, cards }) => row('deck', d.id, d.title, cards.length < MIN_DECK ? t('quickCheck.tooFew', { n: MIN_DECK }) : t(countKey('quickCheck.nCards', cards.length), { n: cards.length }), cards.length < MIN_DECK)))}
 
-        <Text style={[styles.section, { marginTop: spacing.lg }]}>{t('quickCheck.guessTitle')}</Text>
+        <Text style={styles.sh}>{t('quickCheck.guessTitle')}</Text>
         <View style={styles.guessRow}>
           {GUESSES.map((g) => (
             <Pressable key={g} onPress={() => setGuess(g)} style={[styles.guess, guess === g && styles.guessOn]} accessibilityRole="radio" accessibilityState={{ checked: guess === g }}>
-              <Text style={[styles.guessText, guess === g && { color: colors.primary }]}>{g} %</Text>
+              <Text style={[styles.guessText, guess === g && { color: colors.onPrimary }]}>{g} %</Text>
             </Pressable>
           ))}
         </View>
         {err && <Text style={styles.err}>{err}</Text>}
-        <Button title={t('quickCheck.start')} icon="flash" onPress={start} style={{ marginTop: spacing.lg }} />
       </ScrollView>
+      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 }}>
+        <Button title={t('quickCheck.start')} icon="flash" onPress={start} />
+      </View>
       <LoadingOverlay visible={phase === 'loading'} title={t('quickCheck.loading')} icon="flash" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  resultNum: { fontSize: 44, fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: spacing.md },
-  resultSub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', marginTop: 4 },
-  barWrap: { height: 40, marginTop: spacing.lg, marginHorizontal: spacing.sm, justifyContent: 'flex-end' },
-  bar: { height: 8, borderRadius: 4, backgroundColor: colors.bgAlt, overflow: 'hidden', marginBottom: 6 },
-  barFill: { height: 8, borderRadius: 4 },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  rowSep: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+
+  // výsledek
+  resultCard: { marginHorizontal: 16, marginTop: 8, borderRadius: 18, paddingVertical: 22, paddingHorizontal: 16, alignItems: 'stretch' },
+  resultNum: { fontSize: 48, fontWeight: '600', color: colors.text, textAlign: 'center', letterSpacing: -1.5 },
+  resultSub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: 2 },
+  barWrap: { height: 40, marginTop: 16, marginHorizontal: 8, justifyContent: 'flex-end' },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.bgAlt, overflow: 'hidden', marginBottom: 7 },
+  barFill: { height: 6, borderRadius: 3 },
   mark: { position: 'absolute', bottom: 0, width: 2, height: 20, marginLeft: -1, backgroundColor: colors.text },
-  markLbl: { position: 'absolute', top: 0, width: 90, marginLeft: -45, textAlign: 'center', fontSize: font.tiny, color: colors.textMuted },
-  verdictLine: { fontSize: font.small, fontWeight: '600', textAlign: 'center', marginTop: spacing.sm },
-  listHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xl, marginBottom: spacing.sm },
-  list: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden' },
-  li: { paddingVertical: 12, paddingHorizontal: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  liQ: { fontSize: font.small, color: colors.textMuted, lineHeight: 19 },
-  liA: { fontSize: font.body, fontWeight: '600', color: colors.text, marginTop: 3 },
-  more: { fontSize: font.small, fontWeight: '600', color: colors.primary },
-  doneBtn: { alignItems: 'center', paddingVertical: 14 },
-  doneText: { fontSize: font.body, fontWeight: '600', color: colors.text },
-  sec: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden' },
-  secOn: { borderColor: colors.primary },
-  secHead: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: spacing.md },
-  secIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.iconTint, alignItems: 'center', justifyContent: 'center' },
-  secTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  secPicked: { fontSize: font.small, color: colors.primary, marginTop: 2 },
-  secCount: { fontSize: font.small, color: colors.textFaint, fontWeight: '600' },
-  secEmpty: { fontSize: font.small, color: colors.textMuted, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
-  itemTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },
-  itemMeta: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
-  body: { flex: 1, padding: spacing.lg, gap: spacing.sm },
-  muted: { fontSize: font.small, color: colors.textMuted },
-  section: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  guessRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
-  guess: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  guessOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  guessText: { fontSize: font.small, fontWeight: '700', color: colors.text },
-  err: { color: colors.danger, fontSize: font.small, textAlign: 'center', marginTop: spacing.sm },
+  markLbl: { position: 'absolute', top: 0, width: 90, marginLeft: -45, textAlign: 'center', fontSize: 13, color: colors.textMuted },
+  verdictLine: { fontSize: 15, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+  group: { marginHorizontal: 16, borderRadius: 16, overflow: 'hidden' },
+  liRow: { paddingLeft: 16 },
+  li: { paddingVertical: 10, paddingRight: 14, minHeight: 56, justifyContent: 'center' },
+  liQ: { fontSize: 17, color: colors.text, letterSpacing: -0.4, lineHeight: 22 },
+  liA: { fontSize: 13, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
+  resultBtns: { paddingHorizontal: 16, marginTop: 24, gap: 10 },
+
+  // výběr zdroje
+  sec: { borderRadius: 16, overflow: 'hidden' },
+  secOn: { borderColor: colors.primary, borderWidth: 1.5 },
+  secHead: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, minHeight: 56, paddingVertical: 8 },
+  secIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  secTitle: { fontSize: 17, color: colors.text, letterSpacing: -0.4 },
+  secPicked: { fontSize: 13, color: colors.primary, marginTop: 1 },
+  secCount: { fontSize: 17, color: colors.textMuted },
+  secEmpty: { fontSize: 15, color: colors.textMuted, paddingHorizontal: 14, paddingBottom: 14 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 14, minHeight: 56, borderTopWidth: 0.5, borderTopColor: colors.border },
+  itemTitle: { fontSize: 17, color: colors.text, letterSpacing: -0.4 },
+  itemMeta: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  radio: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.bgAlt, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { backgroundColor: colors.primary },
+  radioDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.onPrimary },
+  sh: { fontSize: 13, color: colors.textMuted, textTransform: 'uppercase', paddingHorizontal: 16, marginTop: 14, marginBottom: -2 },
+  guessRow: { flexDirection: 'row', gap: 6 },
+  guess: { flex: 1, height: 34, paddingHorizontal: 2, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  guessOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  guessText: { fontSize: 15, fontWeight: '500', color: colors.text },
+  err: { color: colors.danger, fontSize: 15, textAlign: 'center', marginTop: 4 },
+
+  // otázky
+  body: { flex: 1, paddingHorizontal: 16, paddingTop: 4 },
+  muted: { fontSize: 15, color: colors.textMuted },
   qTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  timerText: { fontSize: font.body, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.bgAlt, overflow: 'hidden' },
-  fill: { height: 6, backgroundColor: colors.primary },
-  question: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: 26, marginVertical: spacing.md },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md },
-  optOk: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  optBad: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
-  optText: { flex: 1, fontSize: font.body, color: colors.text },
+  timerText: { fontSize: 15, color: colors.textMuted, fontVariant: ['tabular-nums'] },
+  track: { height: 4, borderRadius: 2, backgroundColor: colors.bgAlt, overflow: 'hidden', marginTop: 8 },
+  fill: { height: 4, backgroundColor: colors.primary },
+  question: { fontSize: 24, fontWeight: '600', color: colors.text, lineHeight: 30, letterSpacing: -0.5, marginTop: 24, marginBottom: 4, marginHorizontal: 2 },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, ...shadow.card },
+  optOk: { borderColor: colors.primary, borderWidth: 2, paddingVertical: 12.5, paddingHorizontal: 14.5 },
+  optBad: { borderColor: colors.danger, borderWidth: 2, paddingVertical: 12.5, paddingHorizontal: 14.5 },
+  optText: { flex: 1, fontSize: 17, color: colors.text, letterSpacing: -0.3, lineHeight: 22 },
 });

@@ -3,8 +3,9 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
-import { colors, font, radius, spacing } from '../theme';
-import { Card, EmptyState, ScreenScroll, StackHeader } from '../components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, shadow } from '../theme';
+import { EmptyState, ScreenScroll, StackHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { timeAgo } from '../utils';
@@ -37,42 +38,45 @@ export function SavedQuizzesScreen() {
   return (
     <View style={{ flex: 1 }}>
       <StackHeader title={t('savedQuizzes.title')} onBack={nav.pop} />
-      <ScreenScroll contentStyle={{ paddingTop: 4 }}>
+      <ScreenScroll contentStyle={{ paddingTop: 0, paddingHorizontal: 0 }}>
         {state.savedQuizzes.length === 0 ? (
           <View style={{ paddingTop: 40 }}>
             <EmptyState icon="help-circle-outline" title={t('savedQuizzes.emptyTitle')} subtitle={t('savedQuizzes.emptySub')} />
           </View>
         ) : (
           groups.map((g) => (
-            <View key={g.key} style={{ marginBottom: spacing.sm }}>
+            <View key={g.key}>
+              {/* nadpis sekce: barva sešitu, název a počet */}
               <View style={styles.groupHead}>
                 {g.color ? <View style={[styles.dot, { backgroundColor: g.color }]} /> : null}
-                <Text style={styles.groupTitle}>{g.title}</Text>
-                <Text style={styles.groupCount}>{g.items.length}</Text>
+                <Text style={styles.groupTitle} numberOfLines={1}>{g.title} · {g.items.length}</Text>
               </View>
-              {g.items.map((q) => (
-            <Card key={q.id} style={{ marginBottom: 10 }} onPress={() => nav.push('Quiz', { savedQuizId: q.id, title: q.title })}>
-              <View style={styles.row}>
-                <View style={styles.iconWrap}>
-                  <Ionicons name="help-circle-outline" size={22} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.title} numberOfLines={1}>{q.title || t('savedQuizzes.untitled')}</Text>
-                  <Text style={styles.meta}>
-                    {t('savedQuizzes.count', { n: q.questions.length })} · {timeAgo(q.createdAt, lang)}
-                  </Text>
-                </View>
-                <View style={[styles.badge, { backgroundColor: scoreBg(q.lastScorePct) }]}>
-                  <Text style={[styles.badgeText, { color: scoreColor(q.lastScorePct) }]}>
-                    {q.lastScorePct === undefined ? '0 %' : `${Math.round(q.lastScorePct)} %`}
-                  </Text>
-                </View>
-                <Pressable onPress={(e) => { e.stopPropagation?.(); deleteSavedQuiz(q.id); }} hitSlop={8} style={{ marginLeft: 6 }}>
-                  <Ionicons name="trash-outline" size={18} color={colors.textFaint} />
-                </Pressable>
+              <View style={[styles.group, styles.raised]}>
+                {g.items.map((q, i) => (
+                  <Pressable key={q.id} onPress={() => nav.push('Quiz', { savedQuizId: q.id, title: q.title })} accessibilityRole="button"
+                    style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceMuted }]}>
+                    <LinearGradient colors={colors.tile} style={styles.rowIcon}>
+                      <Ionicons name="help-circle-outline" size={19} color={colors.primary} />
+                    </LinearGradient>
+                    <View style={[styles.rowBody, i < g.items.length - 1 && styles.rowSep]}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={styles.title} numberOfLines={1}>{q.title || t('savedQuizzes.untitled')}</Text>
+                        <Text style={styles.meta} numberOfLines={1}>
+                          {t('savedQuizzes.count', { n: q.questions.length })} · {timeAgo(q.createdAt, lang)}
+                        </Text>
+                      </View>
+                      <View style={[styles.badge, { backgroundColor: scoreBg(q.lastScorePct) }]}>
+                        <Text style={[styles.badgeText, { color: scoreColor(q.lastScorePct) }]}>
+                          {q.lastScorePct === undefined ? '0 %' : `${Math.round(q.lastScorePct)} %`}
+                        </Text>
+                      </View>
+                      <Pressable onPress={(e) => { e.stopPropagation?.(); deleteSavedQuiz(q.id); }} hitSlop={8} accessibilityLabel={t('common.delete')}>
+                        <Ionicons name="trash-outline" size={18} color={colors.textFaint} />
+                      </Pressable>
+                    </View>
+                  </Pressable>
+                ))}
               </View>
-            </Card>
-              ))}
             </View>
           ))
         )}
@@ -82,14 +86,17 @@ export function SavedQuizzesScreen() {
 }
 
 const styles = StyleSheet.create({
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: spacing.sm, marginBottom: spacing.sm },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  groupTitle: { flex: 1, fontSize: font.body, fontWeight: '700', color: colors.text },
-  groupCount: { fontSize: font.small, color: colors.textFaint, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconWrap: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  meta: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
-  badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 32, marginTop: 22, marginBottom: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  groupTitle: { flexShrink: 1, fontSize: 13, color: colors.textMuted, textTransform: 'uppercase' },
+  group: { marginHorizontal: 16, borderRadius: 16, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, minHeight: 46 },
+  rowIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  rowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, alignSelf: 'stretch', paddingRight: 14, paddingVertical: 9, minHeight: 56 },
+  rowSep: { borderBottomWidth: 0.5, borderBottomColor: colors.border },
+  title: { fontSize: 17, color: colors.text, letterSpacing: -0.4 },
+  meta: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
+  badge: { height: 24, paddingHorizontal: 9, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 13, fontWeight: '600' },
 });

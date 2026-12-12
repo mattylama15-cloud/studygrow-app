@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Linking } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
 import * as Clipboard from 'expo-clipboard';
-import { colors, font, radius, spacing } from '../theme';
-import { Button, Card, ScreenScroll, StackHeader } from '../components/ui';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, shadow } from '../theme';
+import { Button, ScreenScroll, SectionHeader, StackHeader, styles as ui } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { resolveKey } from '../ai/client';
@@ -71,9 +72,9 @@ export function AiKeyScreen() {
     <View style={{ flex: 1 }}>
       <StackHeader title={t('aikey.title')} onBack={nav.pop} />
       <ScreenScroll contentStyle={{ paddingTop: 4 }}>
-        <View style={[styles.statusRow, { backgroundColor: active ? colors.primarySoft : colors.amberSoft }]}>
-          <Ionicons name={active ? 'checkmark-circle' : 'sparkles'} size={20} color={active ? colors.primary : colors.amber} />
-          <Text style={[styles.statusText, { color: active ? colors.primaryDark : '#92400E' }]}>
+        <View style={[styles.banner, { backgroundColor: active ? colors.primarySoft : colors.amberSoft }]}>
+          <Ionicons name={active ? 'checkmark-circle-outline' : 'alert-circle-outline'} size={20} color={active ? colors.primary : colors.amber} />
+          <Text style={styles.bannerText}>
             {active ? t('aikey.statusOn') : t('aikey.statusOff')}
           </Text>
         </View>
@@ -82,61 +83,65 @@ export function AiKeyScreen() {
           {t('aikey.lead')}
         </Text>
 
-        <Card style={{ gap: spacing.md }}>
+        <View style={[styles.card, styles.raised]}>
           {STEPS.map((s, i) => (
             <View key={i} style={styles.stepRow}>
-              <View style={styles.stepNum}><Text style={styles.stepNumText}>{i + 1}</Text></View>
+              <LinearGradient colors={colors.tile} style={styles.stepNum}>
+                <Text style={styles.stepNumText}>{i + 1}</Text>
+              </LinearGradient>
               <Text style={styles.stepText}>{s}</Text>
             </View>
           ))}
           <Button title={t('aikey.getKey')} icon="open-outline"
             onPress={() => Linking.openURL('https://console.groq.com/keys')} />
-        </Card>
+        </View>
 
-        <Text style={styles.section}>{t('aikey.yourKey')}</Text>
+        <SectionHeader title={t('aikey.yourKey')} />
 
         {clipKey && (
-          <Pressable onPress={useClipKey} style={styles.clipBanner}>
-            <Ionicons name="clipboard" size={18} color={colors.primary} />
-            <Text style={styles.clipText}>{t('aikey.clipFound')}</Text>
-            <Ionicons name="arrow-forward-circle" size={20} color={colors.primary} />
+          <Pressable onPress={useClipKey} style={[styles.banner, { backgroundColor: colors.primarySoft, marginTop: 0, marginBottom: 12 }]}>
+            <Ionicons name="clipboard-outline" size={20} color={colors.primary} />
+            <Text style={styles.bannerText}>{t('aikey.clipFound')}</Text>
+            <Ionicons name="chevron-forward" size={15} color={colors.primary} />
           </Pressable>
         )}
 
-        <Card>
+        <View style={[styles.card, styles.raised]}>
           <View style={styles.keyRow}>
             <TextInput value={apiKey} onChangeText={save}
               placeholder="gsk_…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
-              autoCapitalize="none" autoCorrect={false} style={[styles.input, { flex: 1, minWidth: 0 }]} />
-            <Pressable onPress={() => setShowKey((s) => !s)} hitSlop={8} style={styles.eyeBtn}>
-              <Ionicons name={showKey ? 'eye-off' : 'eye'} size={20} color={colors.textMuted} />
+              autoCapitalize="none" autoCorrect={false} style={[ui.input, { flex: 1, minWidth: 0 }]} />
+            <Pressable onPress={() => setShowKey((s) => !s)} hitSlop={8} style={styles.eyeBtn}
+              accessibilityRole="button" accessibilityLabel={showKey ? 'Hide' : 'Show'}>
+              <Ionicons name={showKey ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.primary} />
             </Pressable>
           </View>
-          <Button title={t('aikey.pasteFromClipboard')} icon="clipboard-outline" variant="secondary" onPress={pasteFromClipboard} />
+          <Button title={t('aikey.pasteFromClipboard')} icon="copy-outline" variant="secondary" onPress={pasteFromClipboard} style={{ marginTop: 10 }} />
           {pasteMsg ? <Text style={styles.pasteMsg}>{pasteMsg}</Text> : null}
-          <Text style={styles.help}>{t('aikey.privacyHelp')}</Text>
-        </Card>
+          <View style={styles.helpRow}>
+            <Ionicons name="lock-closed-outline" size={15} color={colors.textMuted} />
+            <Text style={styles.help}>{t('aikey.privacyHelp')}</Text>
+          </View>
+        </View>
 
         {/* Dočasný test Gemini — když je klíč zadaný, má přednost před Groqem */}
-        <Text style={styles.section}>{t('aikey.geminiTitle')}</Text>
-        <Card>
+        <SectionHeader title={t('aikey.geminiTitle')} />
+        <View style={[styles.card, styles.raised]}>
           {!!gKey.trim() && (
-            <View style={[styles.statusRow, { backgroundColor: colors.primarySoft, marginTop: 0, marginBottom: spacing.sm }]}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-              <Text style={[styles.statusText, { color: colors.primaryDark }]}>{t('aikey.geminiOn')}</Text>
+            <View style={[styles.banner, { backgroundColor: colors.primarySoft, marginTop: 0, marginBottom: 10 }]}>
+              <Ionicons name="checkmark-circle-outline" size={20} color={colors.primary} />
+              <Text style={styles.bannerText}>{t('aikey.geminiOn')}</Text>
             </View>
           )}
-          <View style={styles.keyRow}>
-            <TextInput value={gKey} onChangeText={saveGemini}
-              placeholder="AIza…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
-              autoCapitalize="none" autoCorrect={false} style={[styles.input, { flex: 1, minWidth: 0 }]} />
-          </View>
-          <Button title={t('aikey.geminiGet')} icon="open-outline" variant="secondary"
+          <TextInput value={gKey} onChangeText={saveGemini}
+            placeholder="AIza…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
+            autoCapitalize="none" autoCorrect={false} style={ui.input} />
+          <Button title={t('aikey.geminiGet')} icon="open-outline" variant="secondary" style={{ marginTop: 10 }}
             onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />
-        </Card>
+        </View>
 
         <View style={styles.tipBox}>
-          <Ionicons name="bulb-outline" size={18} color={colors.accent} />
+          <Ionicons name="bulb-outline" size={18} color={colors.textMuted} />
           <Text style={styles.tipText}>
             {t('aikey.limitTip')}
           </Text>
@@ -148,23 +153,21 @@ export function AiKeyScreen() {
 }
 
 const styles = StyleSheet.create({
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.md, borderRadius: radius.md, marginTop: spacing.sm },
-  statusText: { fontSize: font.small, fontWeight: '700', flex: 1 },
-  lead: { fontSize: font.small, color: colors.textMuted, lineHeight: 20, marginTop: spacing.lg, marginBottom: spacing.md, paddingHorizontal: 2 },
-  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  stepNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  stepNumText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
-  stepText: { flex: 1, fontSize: font.small, color: colors.text, lineHeight: 20 },
-  section: { fontSize: font.small, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing.xl, marginBottom: spacing.sm, marginLeft: 4 },
-  input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11, fontSize: font.body, color: colors.text },
-  keyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.sm },
-  eyeBtn: { padding: 8 },
-  clipBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
-  clipText: { flex: 1, fontSize: font.small, fontWeight: '700', color: colors.primaryDark },
-  pasteMsg: { fontSize: font.tiny, color: colors.textMuted, marginTop: spacing.sm, fontWeight: '600' },
-  help: { fontSize: font.tiny, color: colors.textMuted, marginTop: spacing.sm, lineHeight: 17 },
-  tipBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.lg },
-  tipText: { flex: 1, fontSize: font.tiny, color: colors.textMuted, lineHeight: 17 },
-  advanced: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.xl, padding: spacing.sm },
-  advancedText: { fontSize: font.tiny, color: colors.textFaint, fontWeight: '600' },
+  raised: { backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  card: { borderRadius: 18, paddingVertical: 15, paddingHorizontal: 16 },
+  // Jemný pruh se stavem: jantarový = ještě nezapnuto, zelený = hotovo.
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14 },
+  bannerText: { flex: 1, fontSize: 14, lineHeight: 19, color: colors.text },
+  lead: { fontSize: 15, color: colors.textMuted, lineHeight: 21, marginTop: 12, marginBottom: 12, paddingHorizontal: 2 },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
+  stepNum: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  stepNumText: { color: colors.primary, fontWeight: '600', fontSize: 14 },
+  stepText: { flex: 1, fontSize: 15, color: colors.text, lineHeight: 21, paddingTop: 4 },
+  keyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  eyeBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  pasteMsg: { fontSize: 13, color: colors.textMuted, marginTop: 8 },
+  helpRow: { flexDirection: 'row', gap: 6, marginTop: 10, alignItems: 'flex-start' },
+  help: { flex: 1, fontSize: 13, color: colors.textMuted, lineHeight: 18 },
+  tipBox: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingHorizontal: 14, paddingVertical: 11, marginTop: 14 },
+  tipText: { flex: 1, fontSize: 13, color: colors.textMuted, lineHeight: 18 },
 });

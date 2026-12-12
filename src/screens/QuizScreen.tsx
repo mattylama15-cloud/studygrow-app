@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
-import { colors, font, radius, spacing, shadow } from '../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
@@ -107,12 +108,13 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
     return (
       <View style={{ flex: 1 }}>
         <StackHeader title={title} onBack={nav.pop} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 8 }}>
-          <Text style={{ fontSize: 56 }}>{pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪'}</Text>
-          <Text style={{ fontSize: font.h1, fontWeight: '700', color: colors.text }}>{score} / {questions.length}</Text>
-          <Text style={{ fontSize: font.body, color: colors.textMuted }}>{t('quiz.result', { pct, xp: score * 5 })}</Text>
-          <View style={{ height: spacing.lg }} />
-          <Button title={t('common.done')} icon="checkmark" onPress={nav.pop} style={{ alignSelf: 'stretch' }} />
+        <View style={styles.result}>
+          <LinearGradient colors={colors.tile} style={styles.resultTile}>
+            <Ionicons name="trophy-outline" size={32} color={colors.primary} />
+          </LinearGradient>
+          <Text style={styles.resultNum}>{score} / {questions.length}</Text>
+          <Text style={styles.resultSub}>{t('quiz.result', { pct, xp: score * 5 })}</Text>
+          <Button title={t('common.done')} onPress={nav.pop} style={{ alignSelf: 'stretch', marginTop: 28 }} />
         </View>
       </View>
     );
@@ -151,30 +153,35 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
     <View style={{ flex: 1 }}>
       <StackHeader title={t('quiz.question', { n: index + 1, total: questions.length })} onBack={nav.pop} />
       <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${(index / questions.length) * 100}%` }]} /></View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}>
         <Text style={styles.question}>{q.question}</Text>
-        <View style={{ gap: 10, marginTop: spacing.lg }}>
+        <View style={{ gap: 10, marginTop: 10 }}>
           {q.options.map((opt, i) => {
             const isCorrect = i === q.answerIndex;
             const isPicked = i === selected;
-            let bg = colors.surface, border = colors.border, icon: any = null;
-            if (answered && isCorrect) { bg = '#DCFCE7'; border = colors.success; icon = 'checkmark-circle'; }
-            else if (answered && isPicked && !isCorrect) { bg = '#FEE2E2'; border = colors.danger; icon = 'close-circle'; }
+            // Po odpovědi: správná má zelený okraj, tvoje špatná červený.
+            let border = colors.edge, borderWidth = 0.5, icon: any = null;
+            if (answered && isCorrect) { border = colors.primary; borderWidth = 2; icon = 'checkmark-circle'; }
+            else if (answered && isPicked && !isCorrect) { border = colors.danger; borderWidth = 2; icon = 'close'; }
             return (
-              <Pressable key={i} onPress={() => choose(i)} style={[styles.option, { backgroundColor: bg, borderColor: border }]}>
-                <Text style={[styles.optionText, answered && isCorrect && { color: colors.primaryDark, fontWeight: '700' }]}>{opt}</Text>
-                {icon && <Ionicons name={icon} size={20} color={isCorrect ? colors.success : colors.danger} />}
+              <Pressable key={i} onPress={() => choose(i)} accessibilityRole="button"
+                style={({ pressed }) => [styles.option, { borderColor: border, borderWidth, padding: 16 - borderWidth }, pressed && !answered && { opacity: 0.85 }]}>
+                <Text style={styles.optionText}>{opt}</Text>
+                {icon && <Ionicons name={icon} size={20} color={isCorrect ? colors.primary : colors.danger} weight={isCorrect ? 'fill' : 'bold'} />}
               </Pressable>
             );
           })}
         </View>
         {answered && q.explanation ? (
-          <View style={styles.explain}><Text style={styles.explainText}>{q.explanation}</Text></View>
+          <View style={styles.explain}>
+            <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
+            <Text style={styles.explainText}>{q.explanation}</Text>
+          </View>
         ) : null}
       </ScrollView>
       {answered && (
-        <View style={{ padding: spacing.lg }}>
-          <Button title={t(index + 1 >= questions.length ? 'quiz.finish' : 'quiz.nextQuestion')} icon="arrow-forward" onPress={next} />
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 16 }}>
+          <Button title={t(index + 1 >= questions.length ? 'quiz.finish' : 'quiz.nextQuestion')} onPress={next} />
         </View>
       )}
     </View>
@@ -182,11 +189,15 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
 }
 
 const styles = StyleSheet.create({
-  progressTrack: { height: 6, backgroundColor: colors.bgAlt, marginHorizontal: spacing.lg, borderRadius: 3, overflow: 'hidden' },
-  progressFill: { height: 6, backgroundColor: colors.accent, borderRadius: 3 },
-  question: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: 28 },
-  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: spacing.lg, borderRadius: radius.md, borderWidth: 1.5, ...shadow.soft },
-  optionText: { fontSize: font.body, color: colors.text, flex: 1 },
-  explain: { marginTop: spacing.lg, backgroundColor: colors.blueSoft, borderRadius: radius.md, padding: spacing.md },
-  explainText: { fontSize: font.small, color: colors.text, lineHeight: 20 },
+  progressTrack: { height: 4, backgroundColor: colors.bgAlt, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
+  progressFill: { height: 4, backgroundColor: colors.primary, borderRadius: 2 },
+  question: { fontSize: 24, fontWeight: '600', color: colors.text, lineHeight: 30, letterSpacing: -0.5, marginTop: 24, marginBottom: 4, marginHorizontal: 2 },
+  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 16, backgroundColor: colors.surface, ...shadow.card },
+  optionText: { fontSize: 17, color: colors.text, flex: 1, letterSpacing: -0.3, lineHeight: 22 },
+  explain: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, backgroundColor: colors.primarySoft, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 14 },
+  explainText: { flex: 1, fontSize: 14, color: colors.text, lineHeight: 19 },
+  result: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl },
+  resultTile: { width: 64, height: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 12, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  resultNum: { fontSize: 40, fontWeight: '700', color: colors.text, letterSpacing: -1 },
+  resultSub: { fontSize: 15, color: colors.textMuted, marginTop: 4 },
 });
