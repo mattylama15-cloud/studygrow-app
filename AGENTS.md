@@ -156,6 +156,7 @@ Další nápady z 2026-11-22 (neschválené): termíny z hodiny do kalendáře, 
 - [ ] App Store „Privacy Nutrition Label" + Google Play „Data safety" — musí sedět se Zásadami.
 - [x] Smazat Gemini API klíč v Google AI Studio — uživatel smazal 2026-10-21. (`.env` řádek a test skript už smazané.)
 - [ ] Anthropic požadavky pro uživatele pod 18: věková brána ✓, oznámení že jde o AI ✓, moderace (SAFETY_INSTR) — po přepnutí otestovat, monitoring/nahlášení (tlačítko Nahlásit ✓).
+- [x] Souhlas s nahráváním 2026-12-12: okno „Máš svolení?“ před každou nahrávkou (`RecordLectureScreen`) + bod v Podmínkách (4 jazyky). Důvod: § 201 StGB v Německu, souhlas i v CZ/ES. Nechat zkontrolovat právníkem spolu s platbami.
 - [ ] Před spuštěním plateb nechat zkontrolovat právníkem.
 
 1. **Popisek do App Store / Play Store** — název, krátký popis, dlouhý popis, keywords, kategorie (Education), věk 16+ × 4 jazyky.

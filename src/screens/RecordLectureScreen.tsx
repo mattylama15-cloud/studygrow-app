@@ -46,6 +46,8 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
   const [phase, setPhase] = useState<Phase>('idle');
   const [err, setErr] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  // Před každou novou nahrávkou potvrzení, že s ní nahrávaní lidé souhlasí (v Německu § 201 StGB).
+  const [askConsent, setAskConsent] = useState(false);
   const stoppedAtLimit = useRef(false);
 
   const elapsed = rec.durationMillis || 0;
@@ -133,7 +135,7 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
         <View style={{ flex: 1 }} />
 
         {!live ? (
-          <Button title={t('record.start')} icon="mic" onPress={start} />
+          <Button title={t('record.start')} icon="mic" onPress={() => setAskConsent(true)} />
         ) : (
           <View style={styles.controls}>
             <Button title={phase === 'recording' ? t('record.pause') : t('record.resume')} icon={phase === 'recording' ? 'pause' : 'play'}
@@ -144,6 +146,11 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
       </View>
 
       <LoadingOverlay visible={phase === 'working'} title={t('record.transcribing')} icon="mic" />
+
+      <Dialog visible={askConsent} onClose={() => setAskConsent(false)} title={t('record.consentTitle')} sub={t('record.consentSub')}>
+        <Button title={t('record.consentYes')} onPress={() => { setAskConsent(false); start(); }} />
+        <Button title={t('common.cancel')} variant="secondary" onPress={() => setAskConsent(false)} />
+      </Dialog>
 
       <Dialog visible={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('record.discardTitle')} sub={t('record.discardSub')}>
         <Button title={t('record.discard')} variant="danger" onPress={discard} />
