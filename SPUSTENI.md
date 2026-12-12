@@ -1,6 +1,6 @@
-# StudyGrow — jak appku spustit na telefonu 📱
+# Sapiora — jak appku spustit na telefonu 📱
 
-StudyGrow je studijní aplikace (React Native + Expo), která kombinuje:
+Sapiora je studijní aplikace (React Native + Expo), která kombinuje:
 - 🌳 **Focus časovač** s pěstováním zahrady (jako Forest)
 - ✨ **AI lektor** – vysvětlí ti látku (jako Astra / Knowunity)
 - 🃏 **Kartičky s chytrým opakováním** (spaced repetition) + kvízy

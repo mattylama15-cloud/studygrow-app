@@ -39,7 +39,7 @@ function formatStamp(): string {
 export async function exportToFile(state: AppState): Promise<void> {
   const bundle = buildBundle(state);
   const json = JSON.stringify(bundle, null, 2);
-  const filename = `studygrow-backup-${formatStamp()}.json`;
+  const filename = `sapiora-backup-${formatStamp()}.json`;
 
   if (Platform.OS === 'web') {
     const blob = new Blob([json], { type: 'application/json' });

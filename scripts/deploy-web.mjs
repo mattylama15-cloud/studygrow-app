@@ -1,4 +1,4 @@
-// Rebuild the StudyGrow web app and redeploy it to GitHub Pages.
+// Rebuild the Sapiora web app and redeploy it to GitHub Pages.
 // Usage:  node scripts/deploy-web.mjs
 //
 // Live URL: https://mattylama15-cloud.github.io/studygrow/
@@ -72,10 +72,10 @@ console.log('▶ Deploying to GitHub Pages…');
 const REPO = 'https://github.com/mattylama15-cloud/studygrow.git';
 const git = (args) => run(`git ${args}`, { cwd: dist });
 git('init -b main');
-git('config user.name "StudyGrow Deploy"');
+git('config user.name "Sapiora Deploy"');
 git('config user.email "rozkapipkova@gmail.com"');
 git('add -A');
-git('commit -m "Update StudyGrow PWA"');
+git('commit -m "Update Sapiora PWA"');
 git(`remote add origin ${REPO}`);
 git('push -f origin main');
 

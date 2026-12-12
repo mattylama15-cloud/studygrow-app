@@ -1,4 +1,4 @@
-# StudyGrow — přehled projektu
+# Sapiora — přehled projektu
 
 ## Co to je
 

@@ -1,4 +1,4 @@
-// Shared data types for StudyGrow.
+// Shared data types for Sapiora.
 
 export type Flashcard = {
   id: string;

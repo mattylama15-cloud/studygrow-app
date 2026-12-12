@@ -1,4 +1,4 @@
-# StudyGrow
+# Sapiora
 
 A study app for students: spaced-repetition flashcards, focus sessions, and an
 AI tutor that works from your own notes.
@@ -8,7 +8,7 @@ AI tutor that works from your own notes.
 ## Why
 
 Most study apps put AI behind a subscription students can't afford, or send
-everything to a server. StudyGrow is built the other way round: the long-term
+everything to a server. Sapiora is built the other way round: the long-term
 goal is on-device AI (Llama 3B + OCR, ~1.5–2 GB) so the app works offline, with
 no API keys and no cost to the student. Groq is a temporary bridge for the web
 version while the native app is being built.
