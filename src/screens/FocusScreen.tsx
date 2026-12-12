@@ -21,15 +21,14 @@ type Status = 'idle' | 'running' | 'done' | 'failed';
 type Block = { id: string; kind: 'study' | 'break'; minutes: number };
 
 export function FocusScreen() {
-  const { state, addSession, updateSettings } = useApp();
+  const { state, updateSettings } = useApp();
   const { state: timer, remaining, start: startTimer, startCycle, pause: pauseTimer, resume: resumeTimer,
-    giveUp: giveUpTimer, reset: resetTimer, onBlockDone } = useFocusTimer();
+    giveUp: giveUpTimer, reset: resetTimer } = useFocusTimer();
   const nav = useNav();
   const paused = timer.pausedLeft != null;
   const { t, lang } = useT();
   const [minutes, setMinutes] = useState(25);
   const [status, setStatus] = useState<Status>(timer.running ? 'running' : 'idle');
-  const [subject] = useState('');
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
 
   // Rozvrh bloků — načtený z uložených nastavení (uživatelův vlastní rozvrh),
@@ -63,27 +62,6 @@ export function FocusScreen() {
       setStatus((s) => (s === 'failed' ? 'failed' : 'done'));
     }
   }, [timer.running, timer.minutes]);
-
-  // Zápis session při dokončení každého bloku — registrujeme jednou, přežije to
-  // odchod z obrazovky, takže se session zapíše i mimo focus.
-  useEffect(() => {
-    onBlockDone((d) => {
-      if (d.kind === 'study') {
-        const completedMinutes = d.completed ? d.minutes : Math.max(0, Math.round((d.minutes * 60 - d.leftSec) / 60));
-        addSession({
-          startedAt: d.startedAt,
-          plannedMinutes: d.minutes,
-          completedMinutes,
-          completed: d.completed,
-          plant: state.settings.focusTheme,
-          subject: subject.trim() || undefined,
-        });
-      }
-      if (d.completed) {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      }
-    });
-  }, [onBlockDone, addSession, state.settings.focusTheme, subject]);
 
   const total = (timer.running ? timer.minutes : minutes) * 60;
   const displayRemaining = timer.running ? remaining : total;

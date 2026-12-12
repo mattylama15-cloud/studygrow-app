@@ -160,7 +160,8 @@ type Ctx = {
   updateNote: (id: string, patch: Partial<Note>) => void;
   deleteNote: (id: string) => void;
   // focus
-  addSession: (s: Omit<FocusSession, 'id'>) => void;
+  /** `finishedAt` = kdy blok doběhl (ms); den se započítá podle něj. */
+  addSession: (s: Omit<FocusSession, 'id'>, finishedAt?: number) => void;
   // chat — operates on the ACTIVE thread (auto-created on first message)
   addChat: (m: ChatMessage) => void;
   updateChat: (id: string, patch: Partial<ChatMessage>) => void;
@@ -228,11 +229,11 @@ function makeRoomCode(): string {
 // včera → +1. Když je mezera větší → série začíná znovu od 1.
 // Aktivní den = aspoň jedna zodpovězená kartička, dokončený test nebo Rychlá
 // kontrola, Focus aspoň 1 minutu, rozebraná hodina v „Po hodině“.
-function touchStreak(stats: Stats): Stats {
-  const today = todayKey();
+// `today` jde zadat i zpětně (Focus, který doběhl včera při zavřené appce).
+function touchStreak(stats: Stats, today: string = todayKey()): Stats {
   if (stats.lastActiveDay === today && stats.activeDays?.includes(today)) return stats; // dnes už započítáno
   const activeDays = [...new Set([...(stats.activeDays ?? streakDays(stats.streak, stats.lastActiveDay)), today])].sort().slice(-60);
-  if (stats.lastActiveDay === today) return { ...stats, activeDays };
+  if (stats.lastActiveDay && stats.lastActiveDay >= today) return { ...stats, activeDays };
   let streak = 1;
   if (stats.lastActiveDay && daysBetween(stats.lastActiveDay, today) === 1) {
     streak = stats.streak + 1;
@@ -327,11 +328,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       })),
     deleteNote: (id) => set((s) => ({ ...s, notes: s.notes.filter((n) => n.id !== id) })),
 
-    addSession: (sess) => {
+    addSession: (sess, finishedAt) => {
       const session: FocusSession = { ...sess, id: uid('sess') };
       set((s) => {
         // Focus vzdaný hned na začátku se za učení nepočítá.
-        const touch = session.completedMinutes >= 1 ? touchStreak : (x: Stats) => x;
+        const touch = session.completedMinutes >= 1
+          ? (x: Stats) => touchStreak(x, todayKey(new Date(finishedAt ?? Date.now())))
+          : (x: Stats) => x;
         const stats = touch({
           ...s.stats,
           totalFocusMinutes: s.stats.totalFocusMinutes + session.completedMinutes,
