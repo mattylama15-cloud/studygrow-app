@@ -28,6 +28,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
         -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text;
         -webkit-touch-callout: default; }
     html { touch-action: manipulation; }
+    /* Vodorovný pohyb si bere appka (přejíždění), svislý nechává prohlížeči. */
+    #swipe-area, #swipe-area * { touch-action: pan-y pinch-zoom; }
+    #swipe-area [data-hscroll], #swipe-area [data-hscroll] * { touch-action: auto; }
   `;
   document.head.appendChild(style);
   // Zkusíme i nativní zámek (funguje na Androidu/instalované PWA; iOS ho ignoruje).

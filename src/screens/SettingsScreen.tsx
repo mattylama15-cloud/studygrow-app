@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Pressable, Modal, Platform, Linking } from 'react-native';
+import { View, Text, StyleSheet, TextInput, Pressable, Platform, Linking } from 'react-native';
+import { Modal } from '../components/Modal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon as Ionicons } from '../components/Icon';
 import { colors, shadow, THEME_PRESETS } from '../theme';

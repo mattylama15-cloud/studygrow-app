@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { Modal } from './Modal';
 import { colors } from '../theme';
 import { useT } from '../i18n';
 import { legalUrl } from '../utils';

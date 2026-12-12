@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Modal, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator } from 'react-native';
+import { Modal } from '../components/Modal';
 import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
@@ -8,6 +9,7 @@ import { colors, shadow } from '../theme';
 import { Button, EmptyState, StackHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { timeAgo } from '../utils';
 import { useT } from '../i18n';
 import {
@@ -45,6 +47,7 @@ export function ClassroomScreen({ params }: { params?: Record<string, any> }) {
   const [shareOpen, setShareOpen] = useState<null | 'deck' | 'note'>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [draft, setDraft] = useState('');
+  useSwipeGuard({ blocked: !!draft.trim() });
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Modal, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, RefreshControl } from 'react-native';
+import { Modal } from '../components/Modal';
 import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, shadow, spacing } from '../theme';

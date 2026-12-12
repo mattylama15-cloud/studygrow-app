@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Modal, Image } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
+import { Modal } from '../components/Modal';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,6 +8,7 @@ import { colors, radius, spacing, shadow } from '../theme';
 import { Button, Field, ScreenScroll, StackHeader, SectionHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { extractTextFromImage, AIError, resolveKey, AI_CAPS } from '../ai/client';
 import { pickImageDataUrls } from '../ai/ocr';
 import { pickDocumentText, fileAddedMessage, fileErrorMessage, fileBlock } from '../files';
@@ -31,6 +33,7 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const [refUri, setRefUri] = useState<string | null>(null);
   const [refText, setRefText] = useState('');
   const [refBusy, setRefBusy] = useState(false);
+  useSwipeGuard({ blocked: busy || refBusy || !!text.trim() || !!focusText.trim() || !!refText });
   // Vybrany pocet otazek: buď preset (5/10/15/20) nebo 'custom' + cislo.
   const [count, setCount] = useState<number>(10);
   const [customOpen, setCustomOpen] = useState(false);      // je pouzita vlastni hodnota (chip zeleny)

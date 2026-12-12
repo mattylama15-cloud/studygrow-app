@@ -8,6 +8,7 @@ import { colors, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { generateQuiz, GeneratedQuiz, AIError } from '../ai/client';
 import { useT } from '../i18n';
 
@@ -79,6 +80,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  useSwipeGuard({ blocked: !finished && (index > 0 || selected !== null) });
 
   if (loading) {
     return (

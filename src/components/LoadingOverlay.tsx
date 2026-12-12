@@ -3,7 +3,8 @@
 // Pro delší operace (AI, nahrávání souboru). Na krátké akce stačí obyčejný spinner.
 
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Modal, Animated, Easing, Platform } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, Platform } from 'react-native';
+import { Modal } from './Modal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon as Ionicons } from './Icon';
 import { colors, shadow, isDark } from '../theme';

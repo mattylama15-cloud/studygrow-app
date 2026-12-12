@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { Modal } from '../components/Modal';
 import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, shadow, deckColors, deckEmojis } from '../theme';
 import { Button, EmptyState, Field, ScreenScroll, SectionHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { HorizontalScroll } from '../navigation/swipe';
 import { deckMastery, isDue } from '../srs';
 import { useT } from '../i18n';
 import { FocusStrip } from '../components/FocusStrip';
@@ -76,7 +78,7 @@ export function DecksScreen() {
         {state.decks.length > 0 && <SectionHeader title={t('decks.yourDecks')} />}
 
         {subjects.length > 0 && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          <HorizontalScroll contentContainerStyle={styles.filterRow}>
             <Pressable onPress={() => setSubjectFilter(null)} style={[styles.chip, !subjectFilter && styles.chipActive]}>
               <Text style={[styles.chipText, !subjectFilter && styles.chipTextActive]}>{t('decks.all')}</Text>
             </Pressable>
@@ -86,7 +88,7 @@ export function DecksScreen() {
                 <Text style={[styles.chipText, subjectFilter === s && styles.chipTextActive]}>{showSubject(s)}</Text>
               </Pressable>
             ))}
-          </ScrollView>
+          </HorizontalScroll>
         )}
 
         {state.decks.length === 0 && (
@@ -173,7 +175,7 @@ export function CreateDeckModal({ visible, onClose, onCreate }: {
           <Field value={subject} onChangeText={setSubject} placeholder={t('decks.subjectPlaceholder')} />
 
           <Text style={styles.pickLabel}>{t('decks.icon')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingHorizontal: 2 }}>
+          <HorizontalScroll contentContainerStyle={{ gap: 8, paddingVertical: 4, paddingHorizontal: 2 }}>
             {deckEmojis.map((e) => (
               <Pressable key={e} onPress={() => setEmoji(e)} accessibilityRole="button" accessibilityState={{ selected: emoji === e }}>
                 <LinearGradient colors={colors.tile} style={[styles.iconPick, emoji === e && styles.iconPickOn]}>
@@ -181,7 +183,7 @@ export function CreateDeckModal({ visible, onClose, onCreate }: {
                 </LinearGradient>
               </Pressable>
             ))}
-          </ScrollView>
+          </HorizontalScroll>
 
           <Text style={styles.pickLabel}>{t('decks.color')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

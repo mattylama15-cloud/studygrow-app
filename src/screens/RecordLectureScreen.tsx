@@ -12,6 +12,7 @@ import { Dialog } from '../components/NotebookUI';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { useT } from '../i18n';
 import { AIError } from '../ai/client';
 import { transcribeAudio, MAX_RECORD_MINUTES } from '../ai/transcribe';
@@ -104,6 +105,7 @@ export function RecordLectureScreen({ params }: { params?: Record<string, any> }
     if (phase === 'recording' || phase === 'paused') { setConfirmLeave(true); return; }
     nav.pop();
   };
+  useSwipeGuard({ blocked: phase !== 'idle', onAttempt: phase === 'working' ? undefined : leave });
   const discard = async () => {
     setConfirmLeave(false);
     try { await recorder.stop(); } catch {}

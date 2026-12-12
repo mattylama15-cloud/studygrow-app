@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  View, Text, StyleSheet, Pressable, ScrollView, TextInput,
-  KeyboardAvoidingView, Platform, ActivityIndicator, Image, Modal, Linking,
-} from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator, Image, Linking } from 'react-native';
+import { Modal } from '../components/Modal';
 import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, radius, spacing, shadow } from '../theme';
 import { Button } from '../components/ui';
 import { useApp, isUntitledChat } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { HorizontalScroll, useSwipeGuard } from '../navigation/swipe';
 import { tutorReply, AIError, resolveKey, AI_CAPS } from '../ai/client';
 import { pickImages } from '../ai/ocr';
 import { pickDocumentText, fileErrorMessage, type ImportedFile } from '../files';
@@ -89,6 +88,7 @@ export function TutorScreen() {
 
   // Soubor patří ke konverzaci — při přepnutí chatu se odebere.
   useEffect(() => { setDoc(null); }, [state.activeChatId]);
+  useSwipeGuard({ blocked: !!input.trim() || attached.length > 0 || !!doc || attaching });
 
   const attach = () => setChooserOpen(true);
   const chooseSource = (useCamera: boolean) => { setChooserOpen(false); pick(useCamera); };
@@ -242,7 +242,7 @@ export function TutorScreen() {
       {/* attachment preview (up to 10) */}
       {attached.length > 0 && (
         <View style={styles.attachWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+          <HorizontalScroll contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
             {attached.map((url, i) => (
               <View key={i} style={styles.attachItem}>
                 <Image source={{ uri: url }} style={styles.attachThumb} resizeMode="cover" />
@@ -251,7 +251,7 @@ export function TutorScreen() {
                 </Pressable>
               </View>
             ))}
-          </ScrollView>
+          </HorizontalScroll>
           <Text style={styles.attachHint}>{tr(attached.length > 1 ? 'tutor.attachHint.many' : 'tutor.attachHint.one', { n: attached.length })}</Text>
         </View>
       )}

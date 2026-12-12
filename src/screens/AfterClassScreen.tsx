@@ -8,6 +8,7 @@ import { IconTile, CheckCircle, ListHeader, ListGroup, ListRow, ui } from '../co
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { useT } from '../i18n';
 import { analyzeLesson, generateFlashcards, extractTextFromImage, resolveKey, AIError, AI_CAPS } from '../ai/client';
 import type { LessonAnalysis } from '../ai/client';
@@ -43,6 +44,7 @@ export function AfterClassScreen() {
     setD(draft);
   };
   const leave = () => { draft = empty(); nav.pop(); };
+  useSwipeGuard({ blocked: !!busy || !!d.transcript || !!d.notesText || !!d.analysis });
 
   const record = () => {
     setErr(null);

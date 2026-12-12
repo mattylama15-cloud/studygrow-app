@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState as RNAppState, Platform, Modal, View, Text, StyleSheet } from 'react-native';
+import { AppState as RNAppState, Platform, View, Text, StyleSheet } from 'react-native';
+import { Modal } from './Modal';
 import { Icon as Ionicons } from './Icon';
 import { useT } from '../i18n';
 import { colors, font, radius, spacing } from '../theme';

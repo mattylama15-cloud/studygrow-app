@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Modal } from './Modal';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { colors, shadow } from '../theme';
 import { useApp } from '../state/AppContext';

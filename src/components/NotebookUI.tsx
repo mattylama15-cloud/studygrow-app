@@ -2,7 +2,8 @@
 // obrazovek Poznámky / Sešit / Kalendář / Po hodině (seskupený seznam,
 // spodní panel, dialog, menu) ve vzhledu podle schváleného návrhu.
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Modal, KeyboardAvoidingView, Platform, StyleProp, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Pressable, KeyboardAvoidingView, Platform, StyleProp, ViewStyle } from 'react-native';
+import { Modal } from './Modal';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Icon as Ionicons } from './Icon';
 import { colors, shadow, isDark } from '../theme';

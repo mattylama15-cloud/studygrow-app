@@ -10,6 +10,7 @@ import { StackHeader, Button, SectionHeader } from '../components/ui';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { useT } from '../i18n';
 import { generateQuiz, resolveKey, AIError } from '../ai/client';
 import type { GeneratedQuiz } from '../ai/client';
@@ -71,6 +72,8 @@ export function QuickCheckScreen() {
   useEffect(() => {
     if (phase === 'quiz' && left <= 0) finish(answers);
   }, [left]);
+
+  useSwipeGuard({ blocked: phase === 'quiz' || phase === 'loading' });
 
   const begin = (q: GeneratedQuiz[]) => {
     setQs(q.slice(0, QUESTIONS));

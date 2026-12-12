@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated, Modal, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated, ScrollView, ActivityIndicator } from 'react-native';
+import { Modal } from '../components/Modal';
 import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,6 +8,7 @@ import { colors, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { useSwipeGuard } from '../navigation/swipe';
 import { isDue, review } from '../srs';
 import { Flashcard } from '../types';
 import { findWeakCards } from '../coach';
@@ -46,6 +48,8 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
   useEffect(() => {
     if (showBack) Animated.spring(flip, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
   }, [showBack, flip]);
+  // Po dokončení se při odchodu zapisuje počet opakování, stejně jako u tlačítka Hotovo.
+  useSwipeGuard({ onLeave: startPool.length > 0 && queue.length === 0 ? () => recordReviews(done) : undefined });
 
 
   if (startPool.length === 0) {

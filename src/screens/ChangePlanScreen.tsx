@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Modal } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import { Modal } from '../components/Modal';
 import { colors } from '../theme';
 import { Icon as Ionicons } from '../components/Icon';
 import { Button, StackHeader } from '../components/ui';
