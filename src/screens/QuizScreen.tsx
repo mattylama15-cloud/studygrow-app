@@ -28,7 +28,7 @@ function buildQuizFromCards(cards: { front: string; back: string }[], explainLab
 }
 
 export function QuizScreen({ params }: { params?: Record<string, any> }) {
-  const { state, addXp, recordQuizMisses, addSavedQuiz, recordSavedQuizScore } = useApp();
+  const { state, addXp, recordQuizMisses, addSavedQuiz, recordSavedQuizScore, markActive } = useApp();
   const nav = useNav();
   const { t } = useT();
   const title = (params?.title as string) || t('quiz.title');
@@ -139,6 +139,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
   const next = () => {
     if (index + 1 >= questions.length) {
       addXp(score * 5);
+      markActive();
       if (missesRef.current.length) {
         recordQuizMisses(missesRef.current.map((m) => ({ ...m, source: sourceLabel })));
       }

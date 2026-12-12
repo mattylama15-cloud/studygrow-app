@@ -88,6 +88,7 @@ export type Stats = {
   streak: number;
   bestStreak: number;
   lastActiveDay: string | null; // YYYY-MM-DD
+  activeDays?: string[]; // aktivní dny (YYYY-MM-DD), posledních 60; starší data je nemají
   totalFocusMinutes: number;
   plantsGrown: number;
   reviewsDone: number;

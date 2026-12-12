@@ -32,7 +32,7 @@ const mmss = (ms: number) => {
 };
 
 export function AfterClassScreen() {
-  const { state, addNote, addDeck, addCards } = useApp();
+  const { state, addNote, addDeck, addCards, markActive } = useApp();
   const nav = useNav();
   const { t } = useT();
   const [d, setD] = useState<Draft>(draft);
@@ -80,6 +80,7 @@ export function AfterClassScreen() {
     try {
       const a = await analyzeLesson(draft.transcript, draft.notesText, state.settings.apiKey, state.settings.model);
       update({ analysis: a, picked: a.missing.map(() => true) });
+      markActive();
     } catch (e) {
       setErr(e instanceof AIError ? e.message : t('afterClass.err'));
     } finally {

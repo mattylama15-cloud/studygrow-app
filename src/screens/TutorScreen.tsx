@@ -147,7 +147,7 @@ export function TutorScreen() {
           </Pressable>
         </View>
         <Text style={styles.headerTitle} numberOfLines={1}>{activeThread && isUntitledChat(activeThread.title) ? tr('tutor.newChat') : (activeThread?.title || tr('tutor.title'))}</Text>
-        <View style={[styles.headerSide, { alignItems: 'flex-end' }]}>
+        <View style={[styles.headerSide, { justifyContent: 'flex-end' }]}>
           {credits && credits.plan !== 'free' && (
             <Pressable onPress={() => nav.push('Plan')} style={styles.creditsPill} accessibilityRole="button"
               accessibilityLabel={`${tr('credits.title')}: ${tr(creditsKey(credits.remaining), { n: credits.remaining })}`}>

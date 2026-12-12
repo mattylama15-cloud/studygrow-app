@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useReducer, useRef } from 'react';
 import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Settings, Exam, Task, QuizMiss, ChatThread, Classroom, SharedDeck, SharedNote, SharedQuiz, RoomMessage, Lang, SavedQuiz, Notebook } from '../types';
 import { loadState, saveState } from '../storage';
-import { uid, todayKey, daysBetween } from '../utils';
+import { uid, todayKey, daysBetween, streakDays } from '../utils';
 import { newCardSrs } from '../srs';
 import { DEFAULT_MODEL, setAiLang, setGeminiKey } from '../ai/client';
 import { translate } from '../i18n';
@@ -172,6 +172,8 @@ type Ctx = {
   renameChatThread: (id: string, title: string) => void;
   // progress
   recordReviews: (count: number) => void;
+  /** Uživatel se dnes učil → započítat den do série. */
+  markActive: () => void;
   addXp: (amount: number) => void;
   // settings
   updateSettings: (patch: Partial<Settings>) => void;
@@ -224,14 +226,18 @@ function makeRoomCode(): string {
 
 // Streak: zvýší se první aktivitou v novém dni. Když byl poslední aktivní den
 // včera → +1. Když je mezera větší → série začíná znovu od 1.
+// Aktivní den = aspoň jedna zodpovězená kartička, dokončený test nebo Rychlá
+// kontrola, Focus aspoň 1 minutu, rozebraná hodina v „Po hodině“.
 function touchStreak(stats: Stats): Stats {
   const today = todayKey();
-  if (stats.lastActiveDay === today) return stats; // dnes už započítáno
+  if (stats.lastActiveDay === today && stats.activeDays?.includes(today)) return stats; // dnes už započítáno
+  const activeDays = [...new Set([...(stats.activeDays ?? streakDays(stats.streak, stats.lastActiveDay)), today])].sort().slice(-60);
+  if (stats.lastActiveDay === today) return { ...stats, activeDays };
   let streak = 1;
   if (stats.lastActiveDay && daysBetween(stats.lastActiveDay, today) === 1) {
     streak = stats.streak + 1;
   }
-  return { ...stats, streak, bestStreak: Math.max(stats.bestStreak, streak), lastActiveDay: today };
+  return { ...stats, streak, bestStreak: Math.max(stats.bestStreak, streak), lastActiveDay: today, activeDays };
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -324,7 +330,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     addSession: (sess) => {
       const session: FocusSession = { ...sess, id: uid('sess') };
       set((s) => {
-        const stats = touchStreak({
+        // Focus vzdaný hned na začátku se za učení nepočítá.
+        const touch = session.completedMinutes >= 1 ? touchStreak : (x: Stats) => x;
+        const stats = touch({
           ...s.stats,
           totalFocusMinutes: s.stats.totalFocusMinutes + session.completedMinutes,
           plantsGrown: s.stats.plantsGrown + (session.completed ? 1 : 0),
@@ -402,6 +410,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         });
         return { ...s, stats };
       }),
+
+    markActive: () => set((s) => {
+      const stats = touchStreak(s.stats);
+      return stats === s.stats ? s : { ...s, stats };
+    }),
 
     addXp: (amount) => set((s) => ({ ...s, stats: { ...s.stats, xp: s.stats.xp + amount } })),
 

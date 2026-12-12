@@ -1,5 +1,6 @@
 // Čisté funkce synchronizace (bez sítě a úložiště) — dají se testovat samostatně.
 import type { AppState } from './types';
+import { streakDays } from './utils';
 
 // Co se nahrává: bez citlivých a čistě lokálních věcí a bez fotek z chatu.
 export function toSyncable(s: AppState): Partial<AppState> {
@@ -24,6 +25,8 @@ export function fromRemote(remote: Partial<AppState>, local: AppState): AppState
     settings: { ...local.settings, ...(remote.settings ?? {}), apiKey: local.settings.apiKey, geminiKey: local.settings.geminiKey, adminPassHash: local.settings.adminPassHash },
   } as AppState;
 }
+
+const activeDaysOf = (s: AppState['stats']) => s.activeDays ?? streakDays(s.streak, s.lastActiveDay);
 
 const stamp = (x: any): number => x?.updatedAt ?? x?.createdAt ?? x?.addedAt ?? x?.ts ?? x?.startedAt ?? 0;
 
@@ -61,6 +64,7 @@ export function mergeFirst(remote: Partial<AppState>, local: AppState): AppState
     stats: {
       ...rs,
       bestStreak: Math.max(rs.bestStreak, ls.bestStreak),
+      activeDays: [...new Set([...activeDaysOf(rs), ...activeDaysOf(ls)])].sort().slice(-60),
       totalFocusMinutes: Math.max(rs.totalFocusMinutes, ls.totalFocusMinutes),
       plantsGrown: Math.max(rs.plantsGrown, ls.plantsGrown),
       reviewsDone: Math.max(rs.reviewsDone, ls.reviewsDone),

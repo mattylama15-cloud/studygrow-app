@@ -183,7 +183,7 @@ export function StackHeader({ title, subtitle, onBack, right }: {
         <Text style={styles.stackTitle} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={styles.stackSubtitle} numberOfLines={1}>{subtitle}</Text> : null}
       </View>
-      <View style={[styles.stackSide, { alignItems: 'flex-end' }]}>{right}</View>
+      <View style={[styles.stackSide, styles.stackRight]}>{right}</View>
     </View>
   );
 }
@@ -229,6 +229,8 @@ export const styles = StyleSheet.create({
   // Navigační lišta jako v iOS: šipka zpět vlevo, nadpis uprostřed.
   stackHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, minHeight: 50, paddingTop: 4, paddingBottom: 4 },
   stackSide: { minWidth: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
+  // Pravé tlačítko končí 16 bodů od kraje, stejně jako obsah pod ním.
+  stackRight: { justifyContent: 'flex-end', paddingRight: 8 },
   stackCenter: { flex: 1, alignItems: 'center' },
   backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stackTitle: { fontSize: 17, fontWeight: '600', color: colors.text, textAlign: 'center' },

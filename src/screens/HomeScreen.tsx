@@ -8,7 +8,8 @@ import { Button, ScreenScroll } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { isDue, deckMastery } from '../srs';
-import { todayKey, daysBetween, shortDate } from '../utils';
+import { todayKey, daysBetween, shortDate, streakDays } from '../utils';
+import type { Stats } from '../types';
 import { findWeakCards } from '../coach';
 import { useT } from '../i18n';
 import { useCredits, remainingFraction } from '../credits';
@@ -40,17 +41,16 @@ function dateLine(lang: string): string {
 // Čeština má tři tvary (1 / 2–4 / 5+), angličtina a němčina dva.
 const plural = (n: number, k1: string, k2: string, k5: string) => (n === 1 ? k1 : n >= 2 && n <= 4 ? k2 : k5);
 
-// Dny aktuálního týdne (Po–Ne): hotovo / dnes / zbytek. Počítá se ze série
-// a posledního aktivního dne, jiná historie se neukládá.
-function weekState(streak: number, lastActive: string | null) {
+// Dny aktuálního týdne (Po–Ne): hotovo / dnes / zbytek.
+function weekState(stats: Stats) {
+  const active = new Set(stats.activeDays ?? streakDays(stats.streak, stats.lastActiveDay));
   const now = new Date();
   const mondayOffset = (now.getDay() + 6) % 7;
   const today = todayKey();
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i);
     const key = todayKey(d);
-    const done = !!lastActive && streak > 0 && key <= lastActive && daysBetween(key, lastActive) < streak;
-    return { done, isToday: key === today };
+    return { done: active.has(key), isToday: key === today };
   });
 }
 
@@ -64,7 +64,7 @@ export function HomeScreen() {
   const now = Date.now();
   const today = todayKey();
   const activeToday = stats.lastActiveDay === today;
-  const week = weekState(stats.streak, stats.lastActiveDay);
+  const week = weekState(stats);
   const dayLabels = t('home.weekDays').split(',');
   const creditPct = Math.round(remainingFraction(credits) * 100);
 

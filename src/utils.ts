@@ -32,6 +32,13 @@ export function daysBetween(aKey: string, bKey: string): number {
   return Math.round((b.getTime() - a.getTime()) / 86400000);
 }
 
+/** Dny, ze kterých se skládá série (pro starší data bez uloženého seznamu dnů). */
+export function streakDays(streak: number, lastActive: string | null): string[] {
+  if (!lastActive || streak <= 0) return [];
+  const [y, m, d] = lastActive.split('-').map(Number);
+  return Array.from({ length: Math.min(streak, 60) }, (_, i) => todayKey(new Date(y, m - 1, d - i)));
+}
+
 export function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }

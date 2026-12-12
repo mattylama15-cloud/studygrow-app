@@ -33,7 +33,7 @@ const countKey = (base: string, n: number) => `${base}${n === 1 ? 1 : n >= 2 && 
 const MIN_DECK = 4;
 
 export function QuickCheckScreen() {
-  const { state, addDeck, addCards, recordQuizMisses } = useApp();
+  const { state, addDeck, addCards, recordQuizMisses, markActive } = useApp();
   const nav = useNav();
   const { t, lang } = useT();
 
@@ -121,6 +121,7 @@ export function QuickCheckScreen() {
     if (timer.current) clearInterval(timer.current);
     setAnswers(all);
     setPhase('result');
+    if (all.some((a) => a != null)) markActive();
     const misses = qs
       .map((q, i) => ({ q, a: all[i] }))
       .filter(({ q, a }) => a !== q.answerIndex)

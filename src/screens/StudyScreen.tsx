@@ -16,7 +16,7 @@ import { explainCard, AIError, ExplainStyle, AI_CAPS } from '../ai/client';
 import { useT } from '../i18n';
 
 export function StudyScreen({ params }: { params?: Record<string, any> }) {
-  const { state, updateCard, recordReviews } = useApp();
+  const { state, updateCard, recordReviews, markActive } = useApp();
   const nav = useNav();
   const { t } = useT();
 
@@ -71,6 +71,7 @@ export function StudyScreen({ params }: { params?: Record<string, any> }) {
     // SRS bookkeeping: "Vím" = good (2), "Nevím" = again (0). Same logic, two buttons.
     const updated = review(card, knew ? 2 : 0);
     updateCard(updated);
+    markActive();
     setDone((d) => d + 1);
     flip.setValue(0);
     setShowBack(false);
