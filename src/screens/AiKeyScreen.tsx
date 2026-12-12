@@ -7,11 +7,11 @@ import { colors, shadow } from '../theme';
 import { Button, ScreenScroll, SectionHeader, StackHeader, styles as ui } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
-import { resolveKey } from '../ai/client';
+import { resolveKey, isGeminiKey } from '../ai/client';
 import { useT } from '../i18n';
 
 // Groq keys look like "gsk_" followed by letters/numbers.
-const KEY_RE = /gsk_[A-Za-z0-9]{20,}/;
+const KEY_RE = /gsk_[A-Za-z0-9]{20,}|AQ\.[\w-]{30,}|AIza[\w-]{30,}/;
 
 // Friendly, no-password screen so ANY user can connect their own free Groq key.
 // (The password-gated Admin panel still exists for the owner under "Pokročilé".)
@@ -21,15 +21,33 @@ export function AiKeyScreen() {
   const nav = useNav();
   const { settings } = state;
 
-  const [apiKey, setApiKey] = useState(settings.apiKey || '');
-  const [gKey, setGKey] = useState(settings.geminiKey || '');
-  const saveGemini = (v: string) => { setGKey(v); updateSettings({ geminiKey: v.trim() || null }); };
+  const [apiKey, setApiKey] = useState(isGeminiKey(settings.apiKey) ? '' : settings.apiKey || '');
+  const [gKey, setGKey] = useState(settings.geminiKey || (isGeminiKey(settings.apiKey) ? settings.apiKey! : ''));
+  const saveGemini = (v: string) => {
+    if (/^\s*gsk_/.test(v)) {
+      setGKey('');
+      setApiKey(v.trim());
+      updateSettings({ geminiKey: null, apiKey: v.trim() });
+      return;
+    }
+    setGKey(v);
+    updateSettings({ geminiKey: v.trim() || null });
+  };
   const [showKey, setShowKey] = useState(false);
   const [clipKey, setClipKey] = useState<string | null>(null); // key spotted in clipboard
   const [pasteMsg, setPasteMsg] = useState<string | null>(null);
   const active = !!resolveKey(apiKey.trim() || settings.apiKey);
 
+  // Každý klíč patří do svého pole; když ho uživatel vloží do druhého, přesuneme ho.
   const save = (v: string) => {
+    if (isGeminiKey(v)) {
+      const groq = isGeminiKey(settings.apiKey) ? null : settings.apiKey;
+      setApiKey(groq || '');
+      setGKey(v.trim());
+      updateSettings({ apiKey: groq, geminiKey: v.trim() });
+      setPasteMsg(t('aikey.geminiOn'));
+      return;
+    }
     setApiKey(v);
     updateSettings({ apiKey: v.trim() || null });
   };
@@ -42,7 +60,7 @@ export function AiKeyScreen() {
     Clipboard.getStringAsync()
       .then((txt) => {
         const found = txt?.match(KEY_RE)?.[0];
-        if (alive && found && found !== apiKey.trim()) setClipKey(found);
+        if (alive && found && found !== apiKey.trim() && found !== gKey.trim()) setClipKey(found);
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -53,14 +71,14 @@ export function AiKeyScreen() {
     try {
       const txt = await Clipboard.getStringAsync();
       const found = txt?.match(KEY_RE)?.[0];
-      if (found) { save(found); setClipKey(null); setPasteMsg(t('aikey.pasted')); }
+      if (found) { setPasteMsg(t('aikey.pasted')); save(found); setClipKey(null); }
       else setPasteMsg(t('aikey.noKeyInClipboard'));
     } catch {
       setPasteMsg(t('aikey.clipboardFailed'));
     }
   };
 
-  const useClipKey = () => { if (clipKey) { save(clipKey); setClipKey(null); setPasteMsg(t('aikey.pasted')); } };
+  const useClipKey = () => { if (clipKey) { setPasteMsg(t('aikey.pasted')); save(clipKey); setClipKey(null); } };
 
   const STEPS = [
     t('aikey.step1'),
@@ -134,7 +152,7 @@ export function AiKeyScreen() {
             </View>
           )}
           <TextInput value={gKey} onChangeText={saveGemini}
-            placeholder="AIza…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
+            placeholder="AQ.…" placeholderTextColor={colors.textFaint} secureTextEntry={!showKey}
             autoCapitalize="none" autoCorrect={false} style={ui.input} />
           <Button title={t('aikey.geminiGet')} icon="open-outline" variant="secondary" style={{ marginTop: 10 }}
             onPress={() => Linking.openURL('https://aistudio.google.com/apikey')} />

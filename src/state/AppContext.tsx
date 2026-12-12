@@ -3,7 +3,7 @@ import { AppState, Deck, Flashcard, Note, FocusSession, ChatMessage, Stats, Sett
 import { loadState, saveState } from '../storage';
 import { uid, todayKey, daysBetween, streakDays } from '../utils';
 import { newCardSrs } from '../srs';
-import { DEFAULT_MODEL, setAiLang, setGeminiKey } from '../ai/client';
+import { DEFAULT_MODEL, setAiLang, setGeminiKey, isGeminiKey } from '../ai/client';
 import { translate } from '../i18n';
 
 // ---------- defaults & seed ----------
@@ -267,8 +267,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAiLang(state.settings.lang ?? 'en');
   }, [state.settings.lang]);
   useEffect(() => {
-    setGeminiKey(state.settings.geminiKey);
-  }, [state.settings.geminiKey]);
+    // Gemini klíč vložený omylem do pole pro Groq se použije taky.
+    const { geminiKey, apiKey } = state.settings;
+    setGeminiKey(geminiKey || (isGeminiKey(apiKey) ? apiKey : null));
+  }, [state.settings.geminiKey, state.settings.apiKey]);
 
   const set = (updater: (s: AppState) => AppState) => dispatch({ type: 'set', updater });
 

@@ -48,6 +48,11 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 // adresu, klíč a model (aistudio.google.com/docs/openai). Model umí i obrázky.
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const GEMINI_MODEL = 'gemini-3.8-flash';
+const GEMINI_FALLBACK = 'gemini-3.5-flash-lite';
+// Gemini 3 vždycky nejdřív přemýšlí a jeho úvahy se počítají do limitu odpovědi.
+// Bez rezervy by limit spotřeboval přemýšlením a vrátil prázdný text.
+const GEMINI_THINKING_RESERVE = 8000;
+const GEMINI_TIMEOUT_MS = 60_000;
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 // Model, který umí číst obrázky (console.groq.com/docs/vision). qwen3.6-27b Groq
@@ -124,7 +129,7 @@ type WireMessage = { role: Role; content: any };
 const TIMEOUT_MS = 60_000;
 const CHAT_TIMEOUT_MS = 30_000;
 
-type CallOpts = { timeoutMs?: number; apiKey: string | null; model: string; maxTokens?: number; temperature?: number };
+type CallOpts = { fallback?: boolean; timeoutMs?: number; apiKey: string | null; model: string; maxTokens?: number; temperature?: number };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -144,14 +149,14 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
   const key = gemini || resolveKey(opts.apiKey);
   if (!key) throw new AIError(tr('ai.err.noKey'), 'no-key');
   const url = gemini ? GEMINI_URL : GROQ_URL;
-  const model = gemini ? GEMINI_MODEL : opts.model;
+  const model = gemini ? (opts.fallback ? GEMINI_FALLBACK : GEMINI_MODEL) : opts.model;
 
   const maxAttempts = 3;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     let res: Response;
     const abort = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; abort.abort(); }, opts.timeoutMs ?? TIMEOUT_MS);
+    const timer = setTimeout(() => { timedOut = true; abort.abort(); }, gemini ? GEMINI_TIMEOUT_MS : opts.timeoutMs ?? TIMEOUT_MS);
     try {
       res = await fetch(url, {
         method: 'POST',
@@ -159,7 +164,8 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
         headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model,
-          max_tokens: opts.maxTokens ?? 1024,
+          max_tokens: (opts.maxTokens ?? 1024) + (gemini ? GEMINI_THINKING_RESERVE : 0),
+          ...(gemini ? { reasoning_effort: 'low' } : {}),
           temperature: opts.temperature ?? 0.7,
           messages,
         }),
@@ -171,10 +177,11 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
 
     if (!res.ok) {
       let detail = '';
-      try { const body = await res.json(); detail = body?.error?.message || JSON.stringify(body); }
+      // Gemini vrací chybu zabalenou v poli, Groq jako objekt.
+      try { const raw = await res.json(); const body = Array.isArray(raw) ? raw[0] : raw; detail = body?.error?.message || JSON.stringify(body); }
       catch { detail = await res.text().catch(() => ''); }
       clearTimeout(timer);
-      if (res.status === 401) throw new AIError(tr('ai.err.badKey'), 'bad-key');
+      if (res.status === 401 || (gemini && (res.status === 403 || (res.status === 400 && /\bkey\b/i.test(detail))))) throw new AIError(tr('ai.err.badKey'), 'bad-key');
       if (res.status === 429) {
         const wait = parseRetrySeconds(res, detail);
         if (attempt < maxAttempts - 1 && wait > 0 && wait <= 20) { await sleep(wait * 1000 + 300); continue; }
@@ -286,8 +293,10 @@ export const groqProvider: AIProvider = {
     } catch (e) {
       // Na záložní model přepínáme jen u chyb modelu — u klíče/limitu nemá smysl.
       // Rozhoduje jazykově nezávislý kód, NE text hlášky (ta je přeložená).
-      if (e instanceof AIError && (e.code === 'no-key' || e.code === 'bad-key' || e.code === 'rate-limit' || e.code === 'timeout')) throw e;
-      return await callGroq(messages, { apiKey, model: FALLBACK_MODEL, maxTokens: 2048, temperature: 0.6, timeoutMs: CHAT_TIMEOUT_MS });
+      // U Gemini má záložní model vlastní limit, takže pomůže i při jeho vyčerpání.
+      const limited = e instanceof AIError && e.code === 'rate-limit' && !!getGeminiKey();
+      if (!limited && e instanceof AIError && (e.code === 'no-key' || e.code === 'bad-key' || e.code === 'rate-limit' || e.code === 'timeout')) throw e;
+      return await callGroq(messages, { apiKey, fallback: true, model: FALLBACK_MODEL, maxTokens: 2048, temperature: 0.6, timeoutMs: CHAT_TIMEOUT_MS });
     }
   },
 

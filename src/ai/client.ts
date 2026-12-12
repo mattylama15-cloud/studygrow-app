@@ -5,7 +5,7 @@
 import { provider } from './provider';
 import { ChatMessage } from '../types';
 
-export { AIError, setAiLang, getAiLang, setGeminiKey, getGeminiKey } from './provider';
+export { AIError, setAiLang, getAiLang, setGeminiKey, getGeminiKey, isGeminiKey } from './provider';
 export type { GeneratedCard, GeneratedQuiz, PlanItem, CardIssue, ExplainStyle, LessonAnalysis } from './provider';
 
 export const DEFAULT_MODEL = provider.defaultModel;

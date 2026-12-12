@@ -9,7 +9,7 @@ import { deckIcon, subjectLabel } from './DecksScreen';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { deckMastery, isDue } from '../srs';
-import { generateFlashcards, AIError, extractTextFromImage, AI_CAPS } from '../ai/client';
+import { generateFlashcards, AIError, extractTextFromImage, resolveKey, AI_CAPS } from '../ai/client';
 import { pickImageDataUrl } from '../ai/ocr';
 import { pickDocumentText, fileErrorMessage } from '../files';
 import { Flashcard, DeckSource } from '../types';
@@ -208,7 +208,7 @@ function PhotoSourceModal({ visible, onClose, onAdd }: {
   };
 
   const runScan = async (useCamera: boolean) => {
-    const key = state.settings.apiKey;
+    const key = resolveKey(state.settings.apiKey);
     if (!key) { setError(t('deck.needKey')); return; }
     setScanning(true); setError(null);
     try {

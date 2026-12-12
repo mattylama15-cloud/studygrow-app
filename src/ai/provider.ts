@@ -37,6 +37,9 @@ export function getAiLang(): Lang {
   return _aiLang;
 }
 
+// Gemini klíče začínají „AQ.“ (od května 2026) nebo „AIza“ (starší), Groq „gsk_“.
+export const isGeminiKey = (key: string | null | undefined) => /^\s*(AQ\.|AIza)/.test(key ?? '');
+
 // Dočasný test Gemini: klíč se zrcadlí z nastavení (jako jazyk výše).
 let _geminiKey: string | null = null;
 export function setGeminiKey(key: string | null | undefined) {
