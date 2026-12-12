@@ -26,28 +26,26 @@ export function OnboardingScreen({ onRegister, onSignIn }: Props) {
   const { height } = useWindowDimensions();
   const small = height < 700; // iPhone SE a menší: menší kartička
 
-  // Otáčení kartičky: otázka → odpověď → otázka, pořád dokola.
-  // Při zapnutém „Omezit pohyb“ zůstane kartička v klidu.
+  // Kartička se otočí po klepnutí (otázka ↔ odpověď). Při zapnutém
+  // „Omezit pohyb“ se strany jen vymění bez otáčení.
   const spin = useRef(new Animated.Value(0)).current;
+  const [flipped, setFlipped] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
   }, []);
-  useEffect(() => {
-    if (reduceMotion) return;
-    const turn = (to: number) => Animated.timing(spin, { toValue: to, duration: 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
-    const loop = Animated.loop(Animated.sequence([
-      Animated.delay(2400), turn(1), Animated.delay(3200), turn(2), Animated.timing(spin, { toValue: 0, duration: 0, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [reduceMotion]);
-  const front = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '180deg', '360deg'] });
-  const back = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['180deg', '360deg', '540deg'] });
+  const flip = () => {
+    const to = flipped ? 0 : 1;
+    setFlipped(!flipped);
+    if (reduceMotion) { spin.setValue(to); return; }
+    Animated.spring(spin, { toValue: to, friction: 8, tension: 40, useNativeDriver: true }).start();
+  };
+  const front = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+  const back = spin.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
   // Viditelnost stran řídíme i průhledností — skrytí zadní strany (backfaceVisibility)
   // nefunguje spolehlivě ve všech prohlížečích.
-  const frontOp = spin.interpolate({ inputRange: [0, 0.5, 0.501, 1.5, 1.501, 2], outputRange: [1, 1, 0, 0, 1, 1] });
-  const backOp = spin.interpolate({ inputRange: [0, 0.5, 0.501, 1.5, 1.501, 2], outputRange: [0, 0, 1, 1, 0, 0] });
+  const frontOp = spin.interpolate({ inputRange: [0, 0.5, 0.501, 1], outputRange: [1, 1, 0, 0], extrapolate: 'clamp' });
+  const backOp = spin.interpolate({ inputRange: [0, 0.5, 0.501, 1], outputRange: [0, 0, 1, 1], extrapolate: 'clamp' });
 
   // Jemné vyplutí textu a tlačítek po otevření
   const enter = useRef(new Animated.Value(0)).current;
@@ -67,7 +65,8 @@ export function OnboardingScreen({ onRegister, onSignIn }: Props) {
           <View style={styles.glow} />
           <View style={[styles.peek, { width: cardW - 28, height: cardH - 10, transform: [{ translateX: -46 }, { rotate: '-8deg' }] }]} />
           <View style={[styles.peek, { width: cardW - 28, height: cardH - 10, transform: [{ translateX: 46 }, { rotate: '8deg' }] }]} />
-          <View style={{ width: cardW, height: cardH }} accessible accessibilityLabel={`${t('welcome.demoQ2')} ${t('welcome.demoA2')}`}>
+          <Pressable onPress={flip} style={{ width: cardW, height: cardH }} accessibilityRole="button"
+            accessibilityLabel={flipped ? t('welcome.demoA2') : t('welcome.demoQ2')} accessibilityHint={t('study.tapForAnswer')}>
             <Animated.View style={[styles.face, { opacity: frontOp, transform: [{ perspective: 1100 }, { rotateY: front }] }]}>
               <Text style={styles.label}>{t('study.question')}</Text>
               <Text style={[styles.q, small && { fontSize: 26 }]}>{t('welcome.demoQ2')}</Text>
@@ -85,7 +84,7 @@ export function OnboardingScreen({ onRegister, onSignIn }: Props) {
                 </View>
               </View>
             </Animated.View>
-          </View>
+          </Pressable>
         </View>
 
         {/* text */}
