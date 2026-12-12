@@ -88,10 +88,24 @@ const STACK_SCREENS: Record<string, React.ComponentType<{ params?: Record<string
   SavedQuizzes: SavedQuizzesScreen,
 };
 
+// Jen pro vývoj na webu (?designpreview&tab=Focus&s=DeckDetail&p={...}):
+// otevře rovnou danou obrazovku, aby šel vzhled zkontrolovat. V buildu nefunguje.
+function devStart(): { tab: TabName; stack: Route[] } {
+  try {
+    if (__DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('designpreview')) {
+      const q = new URLSearchParams(window.location.search);
+      const tab = (q.get('tab') as TabName) || 'Home';
+      const s = q.get('s');
+      return { tab, stack: s ? [{ name: s, params: q.get('p') ? JSON.parse(q.get('p')!) : undefined }] : [] };
+    }
+  } catch {}
+  return { tab: 'Home', stack: [] };
+}
+
 export function Navigator() {
   const { t: tr } = useT();
-  const [tab, setTabState] = useState<TabName>('Home');
-  const [stack, setStack] = useState<Route[]>([]);
+  const [tab, setTabState] = useState<TabName>(() => devStart().tab);
+  const [stack, setStack] = useState<Route[]>(() => devStart().stack);
   const [menuOpen, setMenuOpen] = useState(false);
   // Tab, ze kterého jsme na aktuální tab přišli. Umožní zobrazit šipku zpět
   // na Kartičkách/Focusu, když se tam uživatel proklikl z Domů.
