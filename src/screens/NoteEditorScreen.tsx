@@ -254,7 +254,7 @@ export function NoteEditorScreen({ params }: { params?: Record<string, any> }) {
           {AI_CAPS.quiz && <ToolButton icon="help-circle-outline" label={tr('note.tool.quiz')} onPress={() => {
             if (body.trim().length < 20) { flash('info', tr('note.needMoreTextQuiz')); return; }
             if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-            nav.push('Quiz', { source: body, title: title.trim() || tr('quizSetup.fromNoteTitle') });
+            nav.push('Quiz', { source: body, autoTitle: !title.trim(), title: title.trim() || tr('quizSetup.fromNoteTitle') });
           }} />}
           {AI_CAPS.summarize && <ToolButton icon="document-text-outline" label={tr('note.tool.summarize')} loading={busy === 'summary'} onPress={makeSummary} />}
         </View>

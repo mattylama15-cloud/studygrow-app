@@ -31,10 +31,12 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
   const { state, addXp, recordQuizMisses, addSavedQuiz, recordSavedQuizScore, markActive } = useApp();
   const nav = useNav();
   const { t } = useT();
-  const title = (params?.title as string) || t('quiz.title');
+  // Bez vlastního názvu pojmenuje test AI podle toho, o čem látka je.
+  const [aiTitle, setAiTitle] = useState('');
+  const title = aiTitle || (params?.title as string) || t('quiz.title');
   const sourceLabel = params?.deckId
     ? state.decks.find((d) => d.id === params.deckId)?.title
-    : (params?.title as string);
+    : aiTitle || (params?.title as string);
   const missesRef = React.useRef<{ question: string; correctAnswer: string }[]>([]);
   // ID savedQuiz, aby po dohrani slo zapsat score. Zapisujeme az kdyz je test hotov.
   const savedIdRef = React.useRef<string | null>(params?.savedQuizId ?? null);
@@ -59,13 +61,14 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
     } else if (params?.source) {
       (async () => {
         try {
-          const count = typeof params.count === 'number' && params.count > 0 ? params.count : 6;
           const focus = typeof params.focus === 'string' ? params.focus : undefined;
-          const q = await generateQuiz(params.source, count, state.settings.apiKey, state.settings.model, focus);
+          const { title: named, questions: q } = await generateQuiz(params.source, 'auto', state.settings.apiKey, state.settings.model, focus);
           if (q.length === 0) throw new AIError(t('quiz.err.empty'));
+          const finalTitle = (params.autoTitle && named) || title;
+          if (params.autoTitle) setAiTitle(named);
           setQuestions(q);
           // Ulozime test hned po uspesnem vygenerovani, aby si ho uzivatel mohl zopakovat.
-          const saved = addSavedQuiz({ title, questions: q, notebookId: params?.notebookId });
+          const saved = addSavedQuiz({ title: finalTitle, questions: q, notebookId: params?.notebookId });
           savedIdRef.current = saved.id;
         } catch (e: any) {
           setError(e instanceof AIError ? e.message : t('quiz.err.create'));

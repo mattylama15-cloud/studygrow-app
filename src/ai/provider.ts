@@ -115,11 +115,11 @@ export interface AIProvider {
   /** Build multiple-choice quiz questions from a topic or notes excerpt. */
   generateQuiz(
     source: string,
-    count: number,
+    count: number | 'auto', // 'auto' = kolik je potřeba na celou látku
     apiKey: string | null,
     model: string,
     focus?: string
-  ): Promise<GeneratedQuiz[]>;
+  ): Promise<{ title: string; questions: GeneratedQuiz[] }>;
 
   /** Summarize the given text into structured study notes (markdown). */
   summarizeToNotes(

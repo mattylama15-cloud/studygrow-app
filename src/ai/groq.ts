@@ -156,7 +156,7 @@ async function callGroq(messages: WireMessage[], opts: CallOpts): Promise<string
     let res: Response;
     const abort = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => { timedOut = true; abort.abort(); }, gemini ? GEMINI_TIMEOUT_MS : opts.timeoutMs ?? TIMEOUT_MS);
+    const timer = setTimeout(() => { timedOut = true; abort.abort(); }, gemini ? Math.max(GEMINI_TIMEOUT_MS, opts.timeoutMs ?? 0) : opts.timeoutMs ?? TIMEOUT_MS);
     try {
       res = await fetch(url, {
         method: 'POST',
@@ -247,6 +247,23 @@ PRÁCE S OBRÁZKY A DOKUMENTY (může jich přijít víc najednou)
 - Identifikace objektu (auto, rostlina, výrobek…): NIKDY neuváděj konkrétní model / značku / rok / generaci jako fakt. Popiš jen to, co je opravdu VIDĚT (logo na masce, tvar karoserie, barva, nápisy) a jasně řekni, že přesný model a rok z fotky spolehlivě určit NELZE. Nanejvýš nabídni 1–2 možnosti označené jako nejistý odhad. Radši „přesně to z fotky nepoznám" než tipovat. (Rozpoznávání přesných modelů aut z fotky je nad rámec tvých schopností.)
 - Když je text na fotce nečitelný nebo nejednoznačný, řekni to a nevymýšlej si obsah.`;
 
+// Když se odpověď useknula na limitu délky, zachráníme otázky, které přišly celé.
+function parseQuizArray(raw: string): any {
+  try { return extractJson(raw); } catch (e) {
+    const whole: any[] = [];
+    let depth = 0, start = -1, inStr = false;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (inStr) { if (ch === '\\') i++; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"' && depth) inStr = true;
+      else if (ch === '{') { if (!depth++) start = i; }
+      else if (ch === '}' && depth && !--depth) { try { whole.push(JSON.parse(raw.slice(start, i + 1))); } catch {} }
+    }
+    if (!whole.length) throw e;
+    return whole;
+  }
+}
+
 export const groqProvider: AIProvider = {
   defaultModel: DEFAULT_MODEL,
   hasDefaultKey: DEFAULT_GROQ_KEY.length > 0,
@@ -328,7 +345,7 @@ Vrať až prověřenou verzi. Radši vrať méně kartiček než nepřesné.${la
       .map((c: any) => ({ front: String(c.front).trim(), back: String(c.back).trim() }));
   },
 
-  async generateQuiz(source, count, apiKey, model, focus): Promise<GeneratedQuiz[]> {
+  async generateQuiz(source, count, apiKey, model, focus) {
     const [wantRaw, refRaw] = (focus || '').split('\n[[REF]]\n');
     const want = (wantRaw || '').trim();
     const ref = (refRaw || '').trim();
@@ -342,20 +359,36 @@ DŮLEŽITÉ: Otázky, možnosti i vysvětlení piš VŽDY v jazyce podle instruk
     const refBlock = ref
       ? `\n\nVZOR (text přečtený z fotky, kterou uživatel přiložil, např. starý test). Napodob typ, obtížnost, styl a témata otázek ze vzoru, ale otázky nekopíruj doslova:\n\"\"\"${ref}\"\"\"`
       : '';
-    const user = `Vytvoř ${count} kvízových otázek z tohoto materiálu/tématu.${focusBlock}${refBlock}\n\n"""${source.slice(0, 6000)}"""`;
+    // Gemini zvládne celý dlouhý dokument; Groq zdarma má limit 8 000 tokenů za minutu na dotaz i odpověď.
+    const big = !!getGeminiKey();
+    const maxQ = big ? 30 : 15;
+    const task = count === 'auto'
+      ? `Vytvoř test, který uživatele tuhle látku opravdu naučí.
+Počet otázek urči sám podle rozsahu látky, od 5 do ${maxQ}: krátký text nebo úzké téma málo otázek, dlouhý materiál víc. Když uživatel v pokynu napsal počet, dodrž ho.
+- Projdi CELÝ materiál od začátku do konce a pokryj každou důležitou věc (pojmy, data, vztahy, postupy). Nic podstatného nevynech a nesoustřeď se jen na začátek.
+- Seřaď otázky od základů ke složitějším: nejdřív pojmy, potom souvislosti a příčiny, nakonec použití na příkladu.
+- Nejdůležitější věci ověř dvakrát, pokaždé jinak (třeba definice a pak příklad). Jinak se otázky nesmí opakovat.
+- Špatné možnosti ať jsou uvěřitelné a vycházejí z typických omylů. Správná odpověď nesmí být poznat podle délky a její pozici střídej.
+- Vysvětlení (1–2 věty) ať učí: proč je odpověď správně a v čem je častá chyba.
+- Úplně první prvek pole nebude otázka, ale název testu: {"title": "..."}. Název je 2–5 slov a říká, o čem látka je (třeba „Druhá světová válka“). Nepiš do něj slova jako kvíz, test nebo text.
+- Neptej se na nepodstatné detaily ani na dokument samotný (kdo ho napsal, co je na které straně).`
+      : `Vytvoř ${count} kvízových otázek z tohoto materiálu/tématu.`;
+    const user = `${task}${focusBlock}${refBlock}\n\n"""${source.slice(0, big ? 90000 : 6000)}"""`;
     const raw = await callGroq(
       [{ role: 'system', content: system }, { role: 'user', content: user }],
-      { apiKey, model, maxTokens: 2500, temperature: 0.5 }
+      { apiKey, model, maxTokens: count !== 'auto' ? 2500 : big ? 9000 : 3800, temperature: 0.5, timeoutMs: 120_000 }
     );
-    const data = extractJson(raw);
+    const data = parseQuizArray(raw);
     if (!Array.isArray(data)) throw new AIError(tr('ai.err.noQuiz'), 'bad-output');
-    return data.filter((q: any) => q && q.question && Array.isArray(q.options) && q.options.length >= 2)
+    const title = String(data.find((q: any) => q && q.title && !q.question)?.title ?? '').replace(/["„“*#]/g, '').trim().slice(0, 60);
+    const questions: GeneratedQuiz[] = data.filter((q: any) => q && q.question && Array.isArray(q.options) && q.options.length >= 2)
       .map((q: any) => ({
         question: String(q.question).trim(),
         options: q.options.slice(0, 4).map((o: any) => String(o)),
         answerIndex: Math.max(0, Math.min(3, Number(q.answerIndex) || 0)),
         explanation: String(q.explanation || '').trim(),
       }));
+    return { title, questions };
   },
 
   async summarizeToNotes(source, apiKey, model) {

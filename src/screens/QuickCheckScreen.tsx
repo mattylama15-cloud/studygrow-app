@@ -108,7 +108,7 @@ export function QuickCheckScreen() {
     if (!resolveKey(state.settings.apiKey)) { setErr(t('ai.needKey')); return; }
     setPhase('loading');
     try {
-      const q = await generateQuiz(note.body, QUESTIONS, state.settings.apiKey, state.settings.model);
+      const { questions: q } = await generateQuiz(note.body, QUESTIONS, state.settings.apiKey, state.settings.model);
       if (!q.length) throw new AIError(t('afterClass.err'));
       begin(q);
     } catch (e) {

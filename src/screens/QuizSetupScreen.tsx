@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Image } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Image } from 'react-native';
 import { Modal } from '../components/Modal';
 import { LoadingOverlay } from '../components/LoadingOverlay';
 import { Icon as Ionicons } from '../components/Icon';
@@ -16,7 +16,6 @@ import { useT } from '../i18n';
 
 type Source = { kind: 'text'; text: string } | { kind: 'note'; noteId: string } | { kind: 'deck'; deckId: string };
 
-const COUNT_PRESETS = [5, 10, 15, 20] as const;
 
 export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const { state } = useApp();
@@ -34,12 +33,6 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
   const [refText, setRefText] = useState('');
   const [refBusy, setRefBusy] = useState(false);
   useSwipeGuard({ blocked: busy || refBusy || !!text.trim() || !!focusText.trim() || !!refText });
-  // Vybrany pocet otazek: buď preset (5/10/15/20) nebo 'custom' + cislo.
-  const [count, setCount] = useState<number>(10);
-  const [customOpen, setCustomOpen] = useState(false);      // je pouzita vlastni hodnota (chip zeleny)
-  const [customCount, setCustomCount] = useState<string>('12');
-  const [customModalOpen, setCustomModalOpen] = useState(false);
-  const [customDraft, setCustomDraft] = useState('12');
 
   // Pokyn a text ze vzorové fotky jdou AI společně; značka [[REF]] odděluje vzor.
   const buildFocus = () => {
@@ -64,7 +57,6 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
       setRefBusy(false);
     }
   };
-  const effectiveCount = customOpen ? Math.max(1, Math.min(50, parseInt(customCount) || 10)) : count;
 
   const flash = (kind: 'err' | 'ok' | 'info', t: string) => {
     setMsg({ kind, text: t });
@@ -75,14 +67,14 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
     const t = text.trim();
     if (t.length < 20) { flash('info', tr('quizSetup.needMoreText')); return; }
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-    nav.push('Quiz', { notebookId: params?.notebookId, source: t, title: tr('quizSetup.fromTextTitle'), count: effectiveCount, focus: buildFocus() });
+    nav.push('Quiz', { notebookId: params?.notebookId, source: t, title: tr('quizSetup.fromTextTitle'), autoTitle: true, focus: buildFocus() });
   };
 
   const runNote = (noteId: string) => {
     const note = state.notes.find((n) => n.id === noteId);
     if (!note || note.body.trim().length < 20) { flash('info', tr('quizSetup.noteTooShort')); return; }
     if (!resolveKey(state.settings.apiKey)) { flash('err', tr('ai.needKey')); return; }
-    nav.push('Quiz', { notebookId: params?.notebookId, source: note.body, title: note.title ? tr('quizSetup.namedTitle', { name: note.title }) : tr('quizSetup.fromNoteTitle'), count: effectiveCount, focus: buildFocus() });
+    nav.push('Quiz', { notebookId: params?.notebookId, source: note.body, autoTitle: !note.title?.trim(), title: note.title ? tr('quizSetup.namedTitle', { name: note.title }) : tr('quizSetup.fromNoteTitle'), focus: buildFocus() });
   };
 
   const runDeck = (deckId: string) => {
@@ -209,29 +201,6 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
           ) : null}
         </View>
 
-        {/* Pocet otazek — chipy 5/10/15/20 + Vlastni */}
-        <SectionHeader title={tr('quizSetup.howMany')} />
-        <View style={styles.chipsRow}>
-          {COUNT_PRESETS.map((n) => {
-            const active = !customOpen && count === n;
-            return (
-              <Pressable key={n} onPress={() => { setCustomOpen(false); setCount(n); }} style={[styles.chip, active && styles.chipActive]}
-                accessibilityRole="radio" accessibilityState={{ checked: active }}>
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>{n}</Text>
-              </Pressable>
-            );
-          })}
-          <Pressable
-            onPress={() => { setCustomDraft(customCount); setCustomModalOpen(true); }}
-            style={[styles.chip, customOpen ? styles.chipActive : styles.chipDashed]}
-            accessibilityRole="radio" accessibilityState={{ checked: customOpen }}
-          >
-            <Text style={[styles.chipText, !customOpen && { color: colors.textMuted }, customOpen && styles.chipTextActive]}>
-              {customOpen ? customCount : tr('quizSetup.custom')}
-            </Text>
-          </Pressable>
-        </View>
-
         <Button title={tr('quizSetup.create')} onPress={runText} disabled={text.trim().length < 20} style={{ marginTop: 24 }} />
         </>)}
 
@@ -329,37 +298,6 @@ export function QuizSetupScreen({ params }: { params?: Record<string, any> }) {
         subtitle={photoStep}
         icon="camera"
       />
-
-      {/* Vlastni pocet otazek — maly dialog 1-100 s tlacitkem Ulozit */}
-      <Modal visible={customModalOpen} transparent animationType="fade" onRequestClose={() => setCustomModalOpen(false)}>
-        <Pressable style={styles.dialogBg} onPress={() => setCustomModalOpen(false)}>
-          <Pressable style={styles.dialog} onPress={(e) => e.stopPropagation()}>
-            <Text style={styles.dialogTitle}>{tr('quizSetup.howManyLabel')}</Text>
-            <Text style={styles.dialogSub}>{tr('quizSetup.customRange')}</Text>
-            <TextInput
-              value={customDraft}
-              onChangeText={(v) => setCustomDraft(v.replace(/[^0-9]/g, '').slice(0, 3))}
-              keyboardType="number-pad"
-              maxLength={3}
-              autoFocus
-              style={styles.customBigInput}
-            />
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-              <Button title={tr('common.cancel')} variant="secondary" onPress={() => setCustomModalOpen(false)} style={{ flex: 1 }} />
-              <Button
-                title={tr('common.save')}
-                onPress={() => {
-                  const n = Math.max(1, Math.min(100, parseInt(customDraft) || 1));
-                  setCustomCount(String(n));
-                  setCustomOpen(true);
-                  setCustomModalOpen(false);
-                }}
-                style={{ flex: 1 }}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
@@ -402,12 +340,6 @@ const styles = StyleSheet.create({
   rowSub: { fontSize: 13, color: colors.textMuted, marginTop: 1 },
   letter: { fontSize: 15, fontWeight: '700' },
 
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
-  chipDashed: { backgroundColor: 'transparent', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.textFaint, shadowOpacity: 0, elevation: 0 },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary, borderStyle: 'solid' },
-  chipText: { fontSize: 15, fontWeight: '500', color: colors.text },
-  chipTextActive: { color: colors.onPrimary },
 
   banner: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, paddingVertical: 11, paddingHorizontal: 14, borderRadius: 14 },
   bInfo: { backgroundColor: colors.amberSoft },
@@ -421,9 +353,4 @@ const styles = StyleSheet.create({
   sheetTitle: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.4, lineHeight: 26 },
   sheetSub: { fontSize: 15, color: colors.textMuted, marginTop: 3, lineHeight: 20 },
 
-  dialogBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', alignItems: 'center', padding: 28 },
-  dialog: { width: '100%', maxWidth: 320, backgroundColor: colors.surface, borderRadius: 22, paddingTop: 20, paddingHorizontal: 18, paddingBottom: 16, ...shadow.card },
-  dialogTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center', letterSpacing: -0.3 },
-  dialogSub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', marginTop: 6 },
-  customBigInput: { marginTop: 14, backgroundColor: colors.bgAlt, borderRadius: 12, textAlign: 'center', fontSize: 26, fontWeight: '600', color: colors.text, paddingVertical: 12 },
 });
