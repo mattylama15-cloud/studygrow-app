@@ -1,11 +1,9 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, ScrollView, Animated, Easing } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, Animated, Easing, AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
-import { Icon as Ionicons } from '../components/Icon';
-import { Button } from '../components/ui';
-import { colors, shadow } from '../theme';
+import { StatusBar } from 'expo-status-bar';
+import { isDark } from '../theme';
 import { useT } from '../i18n';
 
 type Props = {
@@ -13,117 +11,129 @@ type Props = {
   onSignIn: () => void;    // jde na prihlaseni
 };
 
-// Uvítání (verze A z návrhu): nahoře skutečné kousky appky přes sebe
-// (Focus, série, kartička), pod nimi krátký nadpis a dvě tlačítka.
+// Uvítání „Značková plocha“ (schválený směr 1): celá obrazovka v barvě
+// značky, uprostřed kartička, která se ve 3D otáčí z otázky na odpověď.
 // Bez účtu do appky nejde — zkušební verze zdarma je vázaná na účet.
+
+// Barvy plochy: světle sytá smaragdová, tmavě téměř černá se zeleným nádechem.
+const BG = isDark ? ['#0F5A47', '#073A2E', '#020C09'] as const : ['#12B48D', '#00876A', '#00563F'] as const;
+const CARD = isDark ? '#1E1E21' : '#FFFFFF';
+const CARD_TEXT = isDark ? '#FFFFFF' : '#0B0B0D';
+const CARD_MUTED = isDark ? 'rgba(235,235,245,0.55)' : 'rgba(60,60,67,0.6)';
+
 export function OnboardingScreen({ onRegister, onSignIn }: Props) {
   const { t } = useT();
+  const { height } = useWindowDimensions();
+  const small = height < 700; // iPhone SE a menší: menší kartička
 
-  // Jemné vyplutí: ukázka, text, tlačítka.
-  const anims = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  // Otáčení kartičky: otázka → odpověď → otázka, pořád dokola.
+  // Při zapnutém „Omezit pohyb“ zůstane kartička v klidu.
+  const spin = useRef(new Animated.Value(0)).current;
+  const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
-    Animated.stagger(120, anims.map((v) => Animated.timing(v, {
-      toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: true,
-    }))).start();
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
   }, []);
-  const fade = (i: number) => ({
-    opacity: anims[i],
-    transform: [{ translateY: anims[i].interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }],
-  });
+  useEffect(() => {
+    if (reduceMotion) return;
+    const turn = (to: number) => Animated.timing(spin, { toValue: to, duration: 900, easing: Easing.inOut(Easing.cubic), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([
+      Animated.delay(2400), turn(1), Animated.delay(3200), turn(2), Animated.timing(spin, { toValue: 0, duration: 0, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [reduceMotion]);
+  const front = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['0deg', '180deg', '360deg'] });
+  const back = spin.interpolate({ inputRange: [0, 1, 2], outputRange: ['180deg', '360deg', '540deg'] });
+  // Viditelnost stran řídíme i průhledností — skrytí zadní strany (backfaceVisibility)
+  // nefunguje spolehlivě ve všech prohlížečích.
+  const frontOp = spin.interpolate({ inputRange: [0, 0.5, 0.501, 1.5, 1.501, 2], outputRange: [1, 1, 0, 0, 1, 1] });
+  const backOp = spin.interpolate({ inputRange: [0, 0.5, 0.501, 1.5, 1.501, 2], outputRange: [0, 0, 1, 1, 0, 0] });
 
-  const days = t('home.weekDays').split(',');
+  // Jemné vyplutí textu a tlačítek po otevření
+  const enter = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: 600, delay: 150, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+  const rise = { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] };
+
+  const cardW = small ? 220 : 258, cardH = small ? 250 : 300;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-        {/* ukázka appky */}
-        <Animated.View style={[styles.stage, fade(0)]}>
-          <View style={[styles.card, styles.focusCard]}>
-            <Text style={styles.small}>{t('tab.focus')}</Text>
-            <View style={{ alignItems: 'center', marginTop: 8 }}>
-              <Ring size={112} />
-              <Text style={styles.clock}>16:04</Text>
-            </View>
-          </View>
-
-          <View style={[styles.card, styles.streakCard]}>
-            <Text style={styles.streakTitle} numberOfLines={1}>{t('home.streakIn5', { n: 9 })}</Text>
-            <View style={styles.week}>
-              {days.slice(0, 6).map((d, i) => (
-                <View key={i} style={{ alignItems: 'center', gap: 3, width: 20 }}>
-                  {i < 5 ? (
-                    <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.dot}>
-                      <Ionicons name="checkmark" size={11} color={colors.onPrimary} weight="bold" />
-                    </LinearGradient>
-                  ) : <View style={[styles.dot, styles.dotToday]} />}
-                  <Text style={styles.weekLabel}>{d}</Text>
+    <LinearGradient colors={BG} locations={[0, 0.42, 1]} style={{ flex: 1 }}>
+      <StatusBar style="light" />
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        {/* kartička */}
+        <View style={[styles.stage, { height: cardH + 50 }]}>
+          <View style={styles.glow} />
+          <View style={[styles.peek, { width: cardW - 28, height: cardH - 10, transform: [{ translateX: -46 }, { rotate: '-8deg' }] }]} />
+          <View style={[styles.peek, { width: cardW - 28, height: cardH - 10, transform: [{ translateX: 46 }, { rotate: '8deg' }] }]} />
+          <View style={{ width: cardW, height: cardH }} accessible accessibilityLabel={`${t('welcome.demoQ2')} ${t('welcome.demoA2')}`}>
+            <Animated.View style={[styles.face, { opacity: frontOp, transform: [{ perspective: 1100 }, { rotateY: front }] }]}>
+              <Text style={styles.label}>{t('study.question')}</Text>
+              <Text style={[styles.q, small && { fontSize: 26 }]}>{t('welcome.demoQ2')}</Text>
+              <Text style={styles.hint}>{t('study.tapForAnswer')}</Text>
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[styles.face, { opacity: backOp, transform: [{ perspective: 1100 }, { rotateY: back }] }]}>
+              <Text style={styles.label}>{t('study.answer')}</Text>
+              <Text style={[styles.a, small && { fontSize: 18, lineHeight: 23 }]}>{t('welcome.demoA2')}</Text>
+              <View style={styles.miniRow}>
+                <View style={[styles.mini, { backgroundColor: isDark ? '#2A2A2E' : '#F1F2F5' }]}>
+                  <Text style={[styles.miniText, { color: isDark ? '#FF6961' : '#D70015' }]} numberOfLines={1}>{t('study.dontKnow')}</Text>
                 </View>
-              ))}
-            </View>
+                <View style={[styles.mini, { backgroundColor: isDark ? '#14B387' : '#008566' }]}>
+                  <Text style={[styles.miniText, { color: isDark ? '#03241A' : '#FFFFFF' }]} numberOfLines={1}>{t('study.know')}</Text>
+                </View>
+              </View>
+            </Animated.View>
           </View>
-
-          <View style={[styles.card, styles.flashCard]}>
-            <Text style={[styles.small, { letterSpacing: 0.5 }]}>{t('study.question')}</Text>
-            <Text style={styles.q}>{t('welcome.demoQ')}</Text>
-            <Text style={styles.a}>{t('welcome.demoA')}</Text>
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-              <View style={[styles.miniBtn, styles.miniBtnS]}><Text style={[styles.miniBtnText, { color: colors.danger }]} numberOfLines={1}>{t('study.dontKnow')}</Text></View>
-              <LinearGradient colors={[colors.primary, colors.primaryDark]} style={styles.miniBtn}>
-                <Text style={[styles.miniBtnText, { color: colors.onPrimary }]} numberOfLines={1}>{t('study.know')}</Text>
-              </LinearGradient>
-            </View>
-          </View>
-        </Animated.View>
+        </View>
 
         {/* text */}
-        <Animated.View style={[styles.copy, fade(1)]}>
-          <Text style={styles.brand}>Sapiora<Text style={{ color: colors.primary }}>.</Text></Text>
-          <Text style={styles.title} accessibilityRole="header">{t('welcome.titleA')}</Text>
-          <Text style={styles.sub}>{t('welcome.subA')}</Text>
+        <Animated.View style={[styles.copy, rise]}>
+          <Text style={styles.brand}>Sapiora<Text style={{ color: '#A7F3D0' }}>.</Text></Text>
+          <Text style={[styles.title, small && { fontSize: 32, lineHeight: 34 }]} accessibilityRole="header">{t('welcome.titleB')}</Text>
+          <Text style={styles.sub}>{t('welcome.subB')}</Text>
         </Animated.View>
 
         {/* tlačítka */}
-        <Animated.View style={[styles.actions, fade(2)]}>
-          <Button title={t('welcome.startFree')} onPress={onRegister} />
-          <Button title={t('welcome.haveAccount')} variant="ghost" onPress={onSignIn} />
+        <Animated.View style={[styles.actions, rise]}>
+          <Pressable onPress={onRegister} accessibilityRole="button" style={({ pressed }) => [styles.cta, pressed && { opacity: 0.88, transform: [{ scale: 0.99 }] }]}>
+            <Text style={styles.ctaText}>{t('welcome.startFree')}</Text>
+          </Pressable>
+          <Pressable onPress={onSignIn} accessibilityRole="button" hitSlop={6} style={styles.ghost}>
+            <Text style={styles.ghostText}>{t('welcome.haveAccount')}</Text>
+          </Pressable>
         </Animated.View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Ring({ size }: { size: number }) {
-  const sw = 8, r = (size - sw) / 2, c = 2 * Math.PI * r;
-  return (
-    <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={sw} fill="none" />
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.primary} strokeWidth={sw} fill="none"
-        strokeDasharray={`${c}`} strokeDashoffset={c * 0.36} strokeLinecap="round" />
-    </Svg>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  stage: { height: 400, marginTop: 4, marginHorizontal: 16, position: 'relative' },
-  card: { position: 'absolute', backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
-  focusCard: { left: 10, top: 30, width: 176, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 22, transform: [{ rotate: '-7deg' }] },
-  streakCard: { right: 2, top: 24, width: 176, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, borderRadius: 18, transform: [{ rotate: '6deg' }] },
-  flashCard: { left: 24, right: 24, top: 176, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 24, transform: [{ rotate: '-1.5deg' }] },
-  small: { fontSize: 13, color: colors.textMuted },
-  clock: { position: 'absolute', top: 40, fontSize: 24, fontWeight: '300', color: colors.text, letterSpacing: -0.8 },
-  streakTitle: { fontSize: 15, fontWeight: '600', color: colors.text },
-  week: { flexDirection: 'row', gap: 3, marginTop: 8 },
-  dot: { width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  dotToday: { borderWidth: 2, borderColor: colors.primary },
-  weekLabel: { fontSize: 11, color: colors.textMuted },
-  q: { fontSize: 24, fontWeight: '600', color: colors.text, letterSpacing: -0.5, marginTop: 20 },
-  a: { fontSize: 15, color: colors.textMuted, marginTop: 8, paddingTop: 8, borderTopWidth: 0.5, borderTopColor: colors.border },
-  miniBtn: { flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  miniBtnS: { backgroundColor: colors.surfaceMuted },
-  miniBtnText: { fontSize: 15, fontWeight: '600' },
-  copy: { paddingHorizontal: 16 },
-  brand: { fontSize: 20, fontWeight: '700', color: colors.text, letterSpacing: -0.5 },
-  title: { fontSize: 32, fontWeight: '700', color: colors.text, letterSpacing: -0.9, lineHeight: 36, marginTop: 6 },
-  sub: { fontSize: 17, color: colors.textMuted, marginTop: 10, lineHeight: 23 },
-  actions: { marginTop: 'auto', paddingHorizontal: 16, paddingTop: 20, paddingBottom: 12, gap: 4 },
+  stage: { marginTop: 40, alignItems: 'center', justifyContent: 'center' },
+  glow: { position: 'absolute', width: 420, height: 320, borderRadius: 210, backgroundColor: 'rgba(255,255,255,0.10)' },
+  peek: { position: 'absolute', borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.16)' },
+  face: {
+    ...StyleSheet.absoluteFillObject, borderRadius: 28, backgroundColor: CARD, padding: 22, backfaceVisibility: 'hidden',
+    shadowColor: '#001E14', shadowOffset: { width: 0, height: 24 }, shadowOpacity: isDark ? 0.8 : 0.45, shadowRadius: 30, elevation: 12,
+  },
+  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, color: CARD_MUTED },
+  q: { fontSize: 30, fontWeight: '700', letterSpacing: -0.8, lineHeight: 33, color: CARD_TEXT, marginTop: 'auto' },
+  hint: { fontSize: 13, color: CARD_MUTED, textAlign: 'center', marginTop: 'auto' },
+  a: { fontSize: 21, lineHeight: 27, fontWeight: '500', color: CARD_TEXT, letterSpacing: -0.3, marginTop: 'auto' },
+  miniRow: { flexDirection: 'row', gap: 8, marginTop: 'auto' },
+  mini: { flex: 1, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  miniText: { fontSize: 15, fontWeight: '600' },
+  copy: { paddingHorizontal: 24, marginTop: 18 },
+  brand: { fontSize: 20, fontWeight: '700', color: '#FFFFFF', letterSpacing: -0.5 },
+  title: { fontSize: 38, fontWeight: '700', color: '#FFFFFF', letterSpacing: -1.2, lineHeight: 40, marginTop: 10 },
+  sub: { fontSize: 17, lineHeight: 23, color: 'rgba(255,255,255,0.82)', marginTop: 12 },
+  actions: { marginTop: 'auto', paddingHorizontal: 20, paddingBottom: 12, paddingTop: 16, gap: 4 },
+  cta: {
+    height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? '#22C79A' : '#FFFFFF',
+    shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: isDark ? 0 : 0.3, shadowRadius: 16, elevation: 6,
+  },
+  ctaText: { fontSize: 17, fontWeight: '600', color: isDark ? '#03241A' : '#00664E', letterSpacing: -0.3 },
+  ghost: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  ghostText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
 });
