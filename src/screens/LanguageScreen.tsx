@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, useColorScheme } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { useApp } from '../state/AppContext';
 import { useT } from '../i18n';
 import { Flag } from '../components/LangToggle';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, ScrollView, ActivityIndicator, Platform, useColorScheme, Alert } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { useT } from '../i18n';
 import { supabase } from '../auth/supabase';
 import { OfflineBanner } from '../components/OfflineBanner';

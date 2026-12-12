@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator, RefreshControl } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, StackHeader, EmptyState } from '../components/ui';
 import { OfflineBanner } from '../components/OfflineBanner';
@@ -237,10 +237,10 @@ const styles = StyleSheet.create({
   roomMeta: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2, letterSpacing: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
   sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.accentLine },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 4, marginBottom: spacing.md, lineHeight: font.small + 6 },
   input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 13, fontSize: font.body, color: colors.text },
-  codeInput: { fontSize: font.h2, fontWeight: '800', textAlign: 'center', letterSpacing: 6 },
+  codeInput: { fontSize: font.h2, fontWeight: '700', textAlign: 'center', letterSpacing: 6 },
   emojiRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: spacing.md },
   emojiBtn: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   emojiBtnActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -73,7 +73,7 @@ export function NotesScreen() {
 const styles = StyleSheet.create({
   section: { fontSize: font.body, fontWeight: '700', color: colors.text, marginTop: spacing.md, marginBottom: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: spacing.md },
-  noteTitle: { fontSize: font.body, fontWeight: '800', color: colors.text },
+  noteTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
   noteBody: { fontSize: font.small, color: colors.textMuted, marginTop: 4, lineHeight: 20 },
   noteDate: { fontSize: font.tiny, color: colors.textFaint, marginTop: 8 },
 });

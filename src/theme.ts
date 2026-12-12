@@ -24,11 +24,16 @@ export type ThemePreset = {
   dark?: boolean;     // dark background theme
   textColor?: string; // text color for dark themes (silver / gold)
   onPrimary?: string; // text color sitting on primary buttons
+  // Akcent v tmavém režimu (světlejší, aby byl čitelný na černé) a text na něm.
+  darkPrimary?: string;
+  darkOnPrimary?: string;
 };
 
 // All selectable themes (colors + two dark variants).
 export const THEME_PRESETS: ThemePreset[] = [
-  { id: 'green', label: 'Zelená', swatch: '#15803D', primary: '#15803D' },
+  // Výchozí: Smaragd (Pantone 17-5641 Emerald, #009473). Ve světlém režimu o stupeň
+  // tmavší kvůli čitelnosti bílého textu, ve tmavém světlejší.
+  { id: 'green', label: 'Zelená', swatch: '#009473', primary: '#008566', darkPrimary: '#22C79A', darkOnPrimary: '#03241A' },
   { id: 'teal', label: 'Tyrkysová', swatch: '#0F766E', primary: '#0F766E' },
   { id: 'cyan', label: 'Azurová', swatch: '#0E7490', primary: '#0E7490' },
   { id: 'blue', label: 'Modrá', swatch: '#1D4ED8', primary: '#1D4ED8' },
@@ -56,7 +61,6 @@ function readSavedTheme(): ThemePreset {
 }
 
 const ACTIVE = readSavedTheme();
-const P = ACTIVE.primary;
 
 // Režim čteme při startu; přepnutí v Nastavení uloží volbu a appku přenačte
 // (stejně jako změna barvy). 'system' = podle světlého/tmavého režimu telefonu.
@@ -76,21 +80,20 @@ function readSavedMode(): 'light' | 'dark' {
 }
 
 export const isDark = readSavedMode() === 'dark';
+const P = isDark && ACTIVE.darkPrimary ? ACTIVE.darkPrimary : ACTIVE.primary;
+const ON_P = isDark && ACTIVE.darkOnPrimary ? ACTIVE.darkOnPrimary : (ACTIVE.onPrimary || '#FFFFFF');
 
-// Barvy s tmavým motivem (černá+stříbrná/zlatá) dávají smysl jen ve tmě —
-// ve světlém režimu je akcent stejný, ale text na tlačítku musí být bílý.
-const txt = isDark ? (ACTIVE.textColor || '#E8ECF1') : '#0F172A';
 
+// Neutrální barvy podle iOS: šedé pozadí, bílé karty (světle), černá a grafitová (tmavě).
 const dark = {
-  bg: '#0B0B0F', bgAlt: '#1D2129', surface: '#14161C', surfaceMuted: '#1D2129',
-  text: txt, textMuted: shade(txt, -0.42), textFaint: shade(txt, -0.6),
-  border: '#252A33', borderStrong: '#3A3A46',
+  bg: '#050506', bgAlt: '#141416', surface: '#1E1E21', surfaceMuted: '#26262A',
+  text: ACTIVE.textColor || '#FFFFFF', textMuted: ACTIVE.textColor ? shade(ACTIVE.textColor, -0.38) : '#9D9DA4', textFaint: '#5A5A60',
+  border: '#2C2C31', borderStrong: '#3A3A40',
 };
-// Světlá paleta A — Clean & Calm (mléčně bílá s nádechem zelené).
 const light = {
-  bg: '#F4F7F5', bgAlt: '#ECF1EE', surface: '#FFFFFF', surfaceMuted: '#F8FAF9',
-  text: '#0F172A', textMuted: '#64748B', textFaint: '#94A3B8',
-  border: '#E2E8F0', borderStrong: '#CBD5E1',
+  bg: '#EEF0F4', bgAlt: '#E6E8ED', surface: '#FFFFFF', surfaceMuted: '#F4F5F8',
+  text: '#0B0B0D', textMuted: '#67676D', textFaint: '#B4B4BA',
+  border: '#E6E7EB', borderStrong: '#D1D2D8',
 };
 const N = isDark ? dark : light;
 // Měkký nádech akcentu: ve tmě ztmavíme, ve světle naopak hodně zesvětlíme.
@@ -123,7 +126,7 @@ export const colors = {
   text: N.text,
   textMuted: N.textMuted,
   textFaint: N.textFaint,
-  onPrimary: ACTIVE.onPrimary || '#FFFFFF',
+  onPrimary: ON_P,
 
   border: N.border,
   borderStrong: N.borderStrong,
@@ -131,11 +134,15 @@ export const colors = {
   // aby okraje nikde nezbarvovaly do akcentu (jednotný civilní vzhled).
   accentLine: N.border,
   success: P,
-  danger: '#EF4444',
+  danger: isDark ? '#FF6961' : '#D70015',
   dangerSoft: isDark ? '#3A1A1A' : '#FEE2E2',
   star: '#FBBF24',
 
-  shadow: '#0F172A',
+  shadow: isDark ? '#000000' : '#101828',
+  // Jemné 3D: horní světlá hrana karet a výplň vedlejších tlačítek.
+  edge: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.05)',
+  tile: (isDark ? ['#303035', '#232327'] : ['#FFFFFF', '#F2F4F6']) as [string, string],
+  glow: isDark ? 'transparent' : P,
 };
 
 // On web/PWA, paint the page background to match the theme (no white edges / status-bar blends in).
@@ -148,7 +155,8 @@ try {
 
 // Gradients all derive from the chosen color so the whole app takes its hue.
 export const gradients = {
-  primary: [shade(P, 0.08), shade(P, -0.16)],
+  // Hlavní tlačítko: světle jemný přechod shora dolů, ve tmě plná barva bez záře.
+  primary: isDark ? [P, shade(P, -0.12)] : [shade(P, 0.16), P],
   forest: [shade(P, 0.22), shade(P, -0.04)],
   ai: [shade(P, 0.02), shade(P, -0.3)],
   ocean: [shade(P, 0.28), shade(P, -0.02)],
@@ -215,23 +223,32 @@ export function tileGradient(col: number, row: number, full = false, ownColor?: 
 }
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-export const radius = { sm: 8, md: 14, lg: 20, xl: 28, pill: 999 };
+export const radius = { sm: 9, md: 14, lg: 18, xl: 26, pill: 999 };
 export const font = { h1: 30, h2: 24, h3: 19, body: 16, small: 14, tiny: 12 };
 
 export const shadow = {
+  // Karta „vystupuje“: měkký stín pod ní (jemné 3D z návrhu).
   card: {
     shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: isDark ? 0.25 : 0.06,
-    shadowRadius: 14,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: isDark ? 0.55 : 0.10,
+    shadowRadius: 18,
+    elevation: 4,
   },
   soft: {
     shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: isDark ? 0.2 : 0.05,
+    shadowOpacity: isDark ? 0.45 : 0.09,
     shadowRadius: 6,
     elevation: 2,
+  },
+  // Záře pod hlavním tlačítkem — jen ve světlém režimu.
+  glow: {
+    shadowColor: P,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: isDark ? 0 : 0.32,
+    shadowRadius: 12,
+    elevation: isDark ? 0 : 4,
   },
 };
 

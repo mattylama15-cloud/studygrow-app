@@ -4,7 +4,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Modal, Animated, Easing, Platform } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from './Icon';
 import { colors, radius, spacing } from '../theme';
 
 type Props = {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Modal, Image } from 'react-native';
 import { LoadingOverlay } from '../components/LoadingOverlay';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader, SectionHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   bannerText: { color: colors.text, fontSize: font.small, fontWeight: '600', lineHeight: font.small + 6 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
   sheet: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, lineHeight: font.h3 + 8 },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: font.h3 + 8 },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md, lineHeight: font.small + 6 },
   busyOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center', gap: 12 },
   busyText: { color: '#fff', fontWeight: '700', fontSize: font.body },

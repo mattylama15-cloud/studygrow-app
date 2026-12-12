@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, TextInput, Modal, KeyboardAvoidingView, Platform } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing, deckColors, shadow } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader, EmptyState, SectionHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -102,7 +102,7 @@ export function CalendarScreen() {
               ]}>
                 {iso ? (
                   <>
-                    <Text style={[styles.cellDay, isSelected && { color: '#fff' }, isToday && !isSelected && { color: colors.primary, fontWeight: '800' }]}>{day}</Text>
+                    <Text style={[styles.cellDay, isSelected && { color: '#fff' }, isToday && !isSelected && { color: colors.primary, fontWeight: '700' }]}>{day}</Text>
                     {m && (
                       <View style={styles.cellDots}>
                         {m.exams > 0 && <View style={[styles.dot, { backgroundColor: isSelected ? '#fff' : colors.danger }]} />}
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: spacing.sm },
   monthTitle: { fontSize: 15, fontWeight: '600', color: colors.text, letterSpacing: 0.3 },
   weekRow: { flexDirection: 'row', marginTop: spacing.sm, marginBottom: 4 },
-  weekDay: { flex: 1, textAlign: 'center', fontSize: font.tiny, color: colors.textFaint, fontWeight: '800', letterSpacing: 0.5 },
+  weekDay: { flex: 1, textAlign: 'center', fontSize: font.tiny, color: colors.textFaint, fontWeight: '700', letterSpacing: 0.5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '14.2857%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: 2 },
   cellSelected: { backgroundColor: colors.primary, borderRadius: radius.md },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
   dayTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
   addInline: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.primarySoft },
-  addInlineText: { color: colors.primary, fontWeight: '800', fontSize: font.small },
+  addInlineText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   itemTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
   itemSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   kindRow: { flexDirection: 'row', gap: 8, marginBottom: spacing.md },
   kindBtn: { flex: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, paddingVertical: 11, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   kindBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  kindText: { fontWeight: '800', color: colors.textMuted, fontSize: font.small },
+  kindText: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
   input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11, fontSize: font.body, color: colors.text },
   pickLabel: { fontSize: font.small, fontWeight: '700', color: colors.textMuted, marginTop: spacing.md, marginBottom: spacing.sm },
   colorPick: { width: 36, height: 36, borderRadius: 9999 },

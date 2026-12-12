@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, Pressable, ScrollView, TextInput,
   KeyboardAvoidingView, Platform, ActivityIndicator, Image, Modal, Linking,
 } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, font, radius, spacing, shadow, gradients } from '../theme';
 import { useApp, isUntitledChat } from '../state/AppContext';
@@ -423,12 +423,12 @@ const styles = StyleSheet.create({
   focusClearText: { fontSize: font.tiny, color: colors.textMuted, fontWeight: '600' },
   creditsPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4, paddingRight: 10, paddingVertical: 3, borderRadius: radius.pill, borderWidth: 0.5, borderColor: colors.border, backgroundColor: colors.bg },
   creditsPillText: { fontSize: 12, color: colors.text, fontWeight: '500' },
-  headerTitle: { flex: 1, fontSize: font.body, fontWeight: '800', color: colors.text, lineHeight: font.body + 8 },
+  headerTitle: { flex: 1, fontSize: font.body, fontWeight: '700', color: colors.text, lineHeight: font.body + 8 },
   keyBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.amberSoft, paddingHorizontal: spacing.lg, paddingVertical: 10 },
   keyBannerText: { color: '#92400E', fontSize: font.small, fontWeight: '600' },
   welcome: { alignItems: 'center', paddingTop: spacing.xxl },
   welcomeAvatar: { width: 64, height: 64, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  welcomeTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  welcomeTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, textAlign: 'center' },
   welcomeSub: { fontSize: font.small, color: colors.textMuted, textAlign: 'center', marginTop: 4, maxWidth: 280 },
   disclaimer: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg, paddingVertical: 8, backgroundColor: colors.surfaceMuted, borderBottomWidth: 0.5, borderBottomColor: colors.border },
   disclaimerText: { flex: 1, fontSize: 11, color: colors.textMuted, fontWeight: '500' },
@@ -437,7 +437,7 @@ const styles = StyleSheet.create({
   subjGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: spacing.lg, alignSelf: 'stretch' },
   subjCard: { width: '47.8%', flexGrow: 1, height: 116, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, justifyContent: 'space-between' },
   subjIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  subjName: { fontSize: font.body, fontWeight: '800', color: colors.text },
+  subjName: { fontSize: font.body, fontWeight: '700', color: colors.text },
   subjSub: { fontSize: font.tiny, color: colors.textMuted, marginTop: 1 },
   bubble: { maxWidth: '85%', padding: spacing.md, borderRadius: radius.lg },
   user: { backgroundColor: colors.accent, alignSelf: 'flex-end', borderBottomRightRadius: 4 },
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   chooserBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
   chooserSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xxl },
   chooserHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
-  chooserTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginBottom: spacing.sm },
+  chooserTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
   chooserItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border },
   chooserItemText: { fontSize: font.body, fontWeight: '700', color: colors.text },
   chooserCancel: { paddingVertical: 14, alignItems: 'center', marginTop: spacing.sm },
@@ -476,9 +476,9 @@ const styles = StyleSheet.create({
   histPanel: { width: '82%', maxWidth: 360, backgroundColor: colors.surface, paddingTop: 60, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, borderRightWidth: 1, borderRightColor: colors.border },
   histHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
   // give the title generous line-height so čáry/diacritics (ě, š, í) don't get clipped on Android/web
-  histTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, lineHeight: font.h3 + 12, includeFontPadding: true },
+  histTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: font.h3 + 12, includeFontPadding: true },
   newChatBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: radius.md, backgroundColor: colors.primary, marginBottom: spacing.md },
-  newChatText: { color: '#fff', fontWeight: '800', fontSize: font.body, lineHeight: font.body + 6 },
+  newChatText: { color: '#fff', fontWeight: '700', fontSize: font.body, lineHeight: font.body + 6 },
   histEmpty: { textAlign: 'center', color: colors.textFaint, fontSize: font.small, marginTop: spacing.lg, fontWeight: '600', lineHeight: font.small + 8 },
   threadRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.md, marginBottom: 6 },
   threadRowActive: { backgroundColor: colors.primarySoft },

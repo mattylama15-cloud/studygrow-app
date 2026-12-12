@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, TextInput, ScrollView, Pressable,
   KeyboardAvoidingView, Platform, Alert, ActivityIndicator, Modal,
 } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing, deckColors } from '../theme';
 import { StackHeader, EmptyState, Button } from '../components/ui';
 import { LoadingOverlay } from '../components/LoadingOverlay';
@@ -384,6 +384,6 @@ const styles = StyleSheet.create({
   bannerText: { color: colors.text, fontSize: font.small, fontWeight: '600', lineHeight: 19 },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
   sheet: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg, gap: 6 },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md },
 });

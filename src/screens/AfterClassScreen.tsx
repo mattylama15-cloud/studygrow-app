@@ -2,7 +2,7 @@
 // v zápisu a co nejspíš bude v testu. Výsledek uloží jako poznámku a kartičky.
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing, deckColors } from '../theme';
 import { StackHeader, Button } from '../components/ui';
 import { LoadingOverlay } from '../components/LoadingOverlay';

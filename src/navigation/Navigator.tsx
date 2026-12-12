@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, BackHandler, Platform, Modal, Animated, Easing, Dimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, radius, shadow, font, spacing } from '../theme';
 
@@ -55,7 +55,7 @@ const TABS: { name: TabName; icon: keyof typeof Ionicons.glyphMap; labelKey: str
   { name: 'Home', icon: 'home', labelKey: 'tab.home' },
   { name: 'Focus', icon: 'timer', labelKey: 'tab.focus' },
   { name: 'Decks', icon: 'albums', labelKey: 'tab.decks' },
-  { name: 'Tutor', icon: 'sparkles', labelKey: 'tab.tutor' },
+  { name: 'Tutor', icon: 'chatbubble', labelKey: 'tab.tutor' },
 ];
 
 const TAB_SCREENS: Record<TabName, React.ComponentType> = {
@@ -161,12 +161,12 @@ export function Navigator() {
             <View style={[styles.menuSheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
               <View style={styles.menuHandle} />
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); setTab('Profile'); }}>
-                <Ionicons name="person-outline" size={22} color={colors.text} />
+                <Ionicons name="person-outline" size={22} color={colors.primary} />
                 <Text style={styles.menuText}>{tr('menu.profile')}</Text>
               </Pressable>
               <View style={styles.menuDivider} />
               <Pressable style={styles.menuItem} onPress={() => { setMenuOpen(false); push('Settings'); }}>
-                <Ionicons name="settings-outline" size={22} color={colors.text} />
+                <Ionicons name="settings-outline" size={22} color={colors.primary} />
                 <Text style={styles.menuText}>{tr('menu.settings')}</Text>
               </Pressable>
             </View>
@@ -182,25 +182,25 @@ function TabBar({ tab, onSelect, onMore }: { tab: TabName; onSelect: (t: TabName
   const { t: tr } = useT();
   const moreActive = tab === 'Profile';
   return (
-    <View style={[styles.tabBarWrap, { paddingBottom: Math.max(insets.bottom, 22) }]}>
+    <View style={[styles.tabBarWrap, { paddingBottom: Math.max(insets.bottom - 6, 14) }]}>
       <View style={styles.tabBar}>
         {TABS.map((t) => {
           const active = t.name === tab;
           return (
-            <Pressable key={t.name} style={styles.tabItem} onPress={() => onSelect(t.name)}>
-              <View style={[styles.tabIcon, active && styles.tabIconActive]}>
-                <Ionicons name={active ? t.icon : (`${t.icon}-outline` as any)} size={22} color={active ? colors.primary : colors.textFaint} />
+            <Pressable key={t.name} style={[styles.tabItem, active && styles.tabItemActive]} onPress={() => onSelect(t.name)} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+              <View style={styles.tabIcon}>
+                <Ionicons name={t.icon} weight={active ? 'fill' : 'regular'} size={24} color={active ? colors.primary : colors.textMuted} />
               </View>
-              <Text style={[styles.tabLabel, { color: active ? colors.primary : colors.textFaint }]}>{tr(t.labelKey)}</Text>
+              <Text style={[styles.tabLabel, { color: active ? colors.primary : colors.textMuted }]}>{tr(t.labelKey)}</Text>
             </Pressable>
           );
         })}
         {/* "…" — opens Profil / Nastavení menu (replaces the Profile tab) */}
-        <Pressable style={styles.tabItem} onPress={onMore}>
-          <View style={[styles.tabIcon, moreActive && styles.tabIconActive]}>
-            <Ionicons name="ellipsis-horizontal" size={22} color={moreActive ? colors.primary : colors.textFaint} />
+        <Pressable style={[styles.tabItem, moreActive && styles.tabItemActive]} onPress={onMore}>
+          <View style={styles.tabIcon}>
+            <Ionicons name="ellipsis-horizontal" weight={moreActive ? 'bold' : 'regular'} size={24} color={moreActive ? colors.primary : colors.textMuted} />
           </View>
-          <Text style={[styles.tabLabel, { color: moreActive ? colors.primary : colors.textFaint }]}>{tr('tab.more')}</Text>
+          <Text style={[styles.tabLabel, { color: moreActive ? colors.primary : colors.textMuted }]}>{tr('tab.more')}</Text>
         </Pressable>
       </View>
     </View>
@@ -209,17 +209,18 @@ function TabBar({ tab, onSelect, onMore }: { tab: TabName; onSelect: (t: TabName
 
 const styles = StyleSheet.create({
   // `top` se dopočítá podle bezpečné zóny — přepínač zůstává pevně nad obsahem.
-  menuSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderColor: colors.accentLine, paddingTop: spacing.sm, ...shadow.card },
-  menuHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.sm },
-  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, paddingHorizontal: spacing.lg },
-  menuText: { fontSize: font.body, fontWeight: '700', color: colors.text },
-  menuDivider: { height: 1, backgroundColor: colors.border, marginHorizontal: spacing.lg },
-  tabBarWrap: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
-  tabBar: { flexDirection: 'row', paddingTop: 8, paddingBottom: 6, paddingHorizontal: 6 },
-  tabItem: { flex: 1, alignItems: 'center', gap: 3 },
-  tabIcon: { width: 46, height: 30, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  tabIconActive: { backgroundColor: colors.primarySoft },
-  tabLabel: { fontSize: 11, fontWeight: '700' },
+  menuSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: spacing.sm, ...shadow.card },
+  menuHandle: { width: 36, height: 5, borderRadius: 3, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.sm },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: spacing.lg, minHeight: 50 },
+  menuText: { fontSize: 17, fontWeight: '400', color: colors.text },
+  menuDivider: { height: 0.5, backgroundColor: colors.border, marginLeft: 52 },
+  // Plovoucí lišta: kapsle nad obsahem, aktivní karta „vystupuje“.
+  tabBarWrap: { backgroundColor: colors.bg, paddingHorizontal: 14, paddingTop: 6 },
+  tabBar: { flexDirection: 'row', alignItems: 'center', height: 62, borderRadius: 31, paddingHorizontal: 6, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  tabItem: { flex: 1, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  tabItemActive: { backgroundColor: colors.surfaceMuted },
+  tabIcon: { height: 26, alignItems: 'center', justifyContent: 'center' },
+  tabLabel: { fontSize: 10, fontWeight: '500' },
 });
 
 // FadeSwap: kdykoli se `swapKey` zmeni, obsah se plynule zesvetli z 0.6 na 1.

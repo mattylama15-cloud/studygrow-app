@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState as RNAppState, Platform, Modal, View, Text, StyleSheet } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from './Icon';
 import { useT } from '../i18n';
 import { colors, font, radius, spacing } from '../theme';
 import { Button } from './ui';
@@ -180,6 +180,6 @@ const styles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: 'rgba(10, 14, 20, 0.6)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(3px)' as any } : {}) },
   card: { width: '100%', maxWidth: 380, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg, alignItems: 'center' },
   icon: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.amberSoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
-  title: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginBottom: 6, textAlign: 'center' },
+  title: { fontSize: font.h3, fontWeight: '700', color: colors.text, marginBottom: 6, textAlign: 'center' },
   text: { fontSize: font.small, color: colors.textMuted, lineHeight: 20, textAlign: 'center', marginBottom: spacing.lg },
 });

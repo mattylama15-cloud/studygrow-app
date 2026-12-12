@@ -4,7 +4,7 @@ import {
   ActivityIndicator, TextInput, StyleProp, Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from './Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, radius, spacing, font, shadow, gradients } from '../theme';
 
@@ -38,12 +38,12 @@ export function Card({ children, style, onPress }: {
 // ║  Změň číslo → ulož (Ctrl+S) → na mobilu v Expo Go to hned uvidíš.    ║
 // ╚══════════════════════════════════════════════════════════════════╝
 const BTN = {
-  vyska: 15,            // výška velkého tlačítka (víc = vyšší). Zkus 18 nebo 22.
-  vyskaMale: 10,        // výška malého tlačítka
-  sirka: 20,            // vnitřní okraj po stranách (víc = širší mezery)
-  zaobleni: 14,         // kulatost rohů: 0 = hranaté, 999 = oválné „pilulka"
+  vyska: 13,            // výška velkého tlačítka (víc = vyšší). 13 = 46 bodů jako v návrhu.
+  vyskaMale: 9,         // výška malého tlačítka
+  sirka: 18,            // vnitřní okraj po stranách (víc = širší mezery)
+  zaobleni: 999,        // kulatost rohů: 0 = hranaté, 999 = oválné „pilulka"
   velikostTextu: 16,    // velikost písma v tlačítku
-  tloustkaTextu: '700' as TextStyle['fontWeight'], // '400' normální … '900' nejtučnější
+  tloustkaTextu: '600' as TextStyle['fontWeight'], // '400' normální … '700' tučné
 };
 
 // ---- Buttons ----
@@ -76,28 +76,35 @@ export function Button({ title, onPress, variant = 'primary', icon, gradient, lo
   if (variant === 'primary') {
     return (
       <Pressable onPress={handle} disabled={disabled || loading} style={[{ opacity: disabled ? 0.5 : 1 }, style]}>
-        <LinearGradient colors={gradient ?? (gradients.primary as [string, string])} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.btn, pad, shadow.card]}>
+        <LinearGradient colors={gradient ?? (gradients.primary as [string, string])} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.btn, pad, shadow.glow, styles.btnPrimaryEdge]}>
           {content}
         </LinearGradient>
       </Pressable>
     );
   }
-  const bg = variant === 'danger' ? colors.dangerSoft : variant === 'ghost' ? 'transparent' : colors.surface;
-  // Nebezpečná akce má červený okraj, ne barvu motivu.
-  const border = variant === 'ghost' ? 'transparent' : variant === 'danger' ? colors.danger : colors.accentLine;
+  // Vedlejší tlačítko „vystupuje“ jako karta; ghost je jen text v barvě akcentu.
+  // Nebezpečná akce má červený text, ne červený rámeček.
+  const fg = variant === 'danger' ? colors.danger : variant === 'ghost' ? colors.primary : colors.text;
+  const inner = (
+    <View style={styles.btnRow}>
+      {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
+      <Text style={{ color: fg, fontWeight: BTN.tloustkaTextu, fontSize: small ? font.small : BTN.velikostTextu }}>{title}</Text>
+    </View>
+  );
+  if (variant === 'ghost') {
+    return (
+      <Pressable onPress={handle} disabled={disabled || loading} style={[styles.btn, pad, { opacity: disabled ? 0.5 : 1 }, style]}>{inner}</Pressable>
+    );
+  }
   return (
-    <Pressable onPress={handle} disabled={disabled || loading}
-      style={[styles.btn, pad, { backgroundColor: bg, borderWidth: 1, borderColor: border, opacity: disabled ? 0.5 : 1 }, style]}>
-      <View style={styles.btnRow}>
-        {loading ? <ActivityIndicator color={colors.text} /> : icon ? <Ionicons name={icon} size={small ? 16 : 19} color={variant === 'danger' ? colors.danger : colors.text} /> : null}
-        <Text style={{ color: variant === 'danger' ? colors.danger : colors.text, fontWeight: BTN.tloustkaTextu, fontSize: small ? font.small : BTN.velikostTextu }}>{title}</Text>
-      </View>
+    <Pressable onPress={handle} disabled={disabled || loading} style={[{ opacity: disabled ? 0.5 : 1 }, style]}>
+      <LinearGradient colors={colors.tile} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={[styles.btn, pad, styles.raisedEdge, shadow.soft]}>{inner}</LinearGradient>
     </Pressable>
   );
 }
 
 // ---- Icon round button ----
-export function IconButton({ icon, onPress, color = colors.text, bg = colors.surface, size = 20 }: {
+export function IconButton({ icon, onPress, color = colors.primary, bg = colors.surface, size = 20 }: {
   icon: keyof typeof Ionicons.glyphMap; onPress: () => void; color?: string; bg?: string; size?: number;
 }) {
   return (
@@ -150,7 +157,7 @@ export function Field({ value, onChangeText, placeholder, multiline, style, auto
 export function EmptyState({ icon, title, subtitle }: { icon: keyof typeof Ionicons.glyphMap; title: string; subtitle?: string }) {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Ionicons name={icon} size={26} color={colors.textFaint} /></View>
+      <View style={styles.emptyIcon}><Ionicons name={icon} size={28} color={colors.primary} /></View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {subtitle ? <Text style={styles.emptySub}>{subtitle}</Text> : null}
     </View>
@@ -165,16 +172,18 @@ export function StackHeader({ title, subtitle, onBack, right }: {
 }) {
   return (
     <View style={styles.stackHeader}>
-      {onBack && (
-        <Pressable onPress={onBack} hitSlop={10} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={24} color={colors.text} style={{ marginLeft: -3 }} />
-        </Pressable>
-      )}
-      <View style={{ flex: 1 }}>
+      <View style={styles.stackSide}>
+        {onBack && (
+          <Pressable onPress={onBack} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={24} color={colors.primary} />
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.stackCenter}>
         <Text style={styles.stackTitle} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={styles.stackSubtitle} numberOfLines={1}>{subtitle}</Text> : null}
       </View>
-      {right ? <View style={{ minWidth: 42, alignItems: 'flex-end' }}>{right}</View> : null}
+      <View style={[styles.stackSide, { alignItems: 'flex-end' }]}>{right}</View>
     </View>
   );
 }
@@ -183,8 +192,8 @@ export function StackHeader({ title, subtitle, onBack, right }: {
 export function StatTile({ icon, value, label, color }: { icon: keyof typeof Ionicons.glyphMap; value: string; label: string; color: string }) {
   return (
     <View style={[styles.statTile]}>
-      <View style={[styles.statIcon, { backgroundColor: color + '22' }]}>
-        <Ionicons name={icon} size={18} color={color} />
+      <View style={styles.statIcon}>
+        <Ionicons name={icon} size={22} color={colors.primary} />
       </View>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
@@ -193,27 +202,35 @@ export function StatTile({ icon, value, label, color }: { icon: keyof typeof Ion
 }
 
 export const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.accentLine, ...shadow.card },
-  btn: { borderRadius: BTN.zaobleni, alignItems: 'center', justifyContent: 'center' },
+  // Karta s jemným 3D: světlá hrana a měkký stín pod ní.
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  btn: { borderRadius: BTN.zaobleni, alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  btnPrimaryEdge: { borderBottomWidth: 0 },
+  raisedEdge: { borderWidth: 0.5, borderColor: colors.edge },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  iconBtn: { width: 42, height: 42, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...shadow.soft },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, alignSelf: 'flex-start' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, marginTop: 18 },
-  sectionTitle: { fontSize: 11, fontWeight: '600', color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
-  sectionAction: { fontSize: font.small, fontWeight: '500', color: colors.primary },
-  input: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: font.body, color: colors.text },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  // Nadpis seznamu jako v iOS: malé verzálky, odsazené od kraje karty.
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8, marginTop: 22, paddingHorizontal: 16 },
+  sectionTitle: { fontSize: 13, fontWeight: '400', color: colors.textMuted, textTransform: 'uppercase' },
+  sectionAction: { fontSize: 15, fontWeight: '400', color: colors.primary },
+  // Pole je „vmáčknuté“ do plochy: tmavší výplň, žádný rámeček.
+  input: { backgroundColor: colors.bgAlt, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 13, fontSize: 17, color: colors.text },
   empty: { alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 8 },
-  emptyIcon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 4, opacity: 0.55 },
-  emptyTitle: { fontSize: 15, fontWeight: '500', color: colors.text },
-  emptySub: { fontSize: 12, color: colors.textMuted, textAlign: 'center', maxWidth: 260, lineHeight: 18 },
-  statTile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: 6, borderWidth: 1, borderColor: colors.accentLine, ...shadow.soft },
-  statIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  statValue: { fontSize: font.h3, fontWeight: '800', color: colors.text },
-  statLabel: { fontSize: font.tiny, color: colors.textMuted, fontWeight: '600' },
+  emptyIcon: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginBottom: 6, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, ...shadow.soft },
+  emptyTitle: { fontSize: 19, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  emptySub: { fontSize: 15, color: colors.textMuted, textAlign: 'center', maxWidth: 280, lineHeight: 21 },
+  statTile: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: 14, gap: 6, borderWidth: 0.5, borderColor: colors.edge, ...shadow.card },
+  statIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  statValue: { fontSize: font.h3, fontWeight: '700', color: colors.text },
+  statLabel: { fontSize: 13, color: colors.textMuted, fontWeight: '400' },
   // Zarovnání nahoru: šipka pak leží na řádku nadpisu, ne uprostřed
   // dvouřádkového bloku (nadpis + podtitul).
-  stackHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 4 },
-  backBtn: { width: 40, height: 40, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  stackTitle: { fontSize: font.h1, fontWeight: '800', color: colors.text, lineHeight: font.h1 + 8 },
-  stackSubtitle: { fontSize: font.small, color: colors.textMuted, marginTop: 1 },
+  // Navigační lišta jako v iOS: šipka zpět vlevo, nadpis uprostřed.
+  stackHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, minHeight: 50, paddingTop: 4, paddingBottom: 4 },
+  stackSide: { minWidth: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
+  stackCenter: { flex: 1, alignItems: 'center' },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  stackTitle: { fontSize: 17, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  stackSubtitle: { fontSize: 13, color: colors.textMuted, marginTop: 1, textAlign: 'center' },
 });

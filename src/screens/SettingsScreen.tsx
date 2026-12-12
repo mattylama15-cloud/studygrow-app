@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Modal, Platform, Linking } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing, THEME_PRESETS } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader } from '../components/ui';
 import { useApp, seed } from '../state/AppContext';
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   toastText: { color: colors.primaryDark, fontSize: font.small, fontWeight: '700', textAlign: 'center' },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
   sheet: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginBottom: 4 },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, marginBottom: 4 },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md, lineHeight: 19 },
   dataMsgBox: { marginTop: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
   dataMsgOk: { backgroundColor: colors.primarySoft, borderColor: colors.primary },

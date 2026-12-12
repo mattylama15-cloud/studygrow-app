@@ -114,6 +114,11 @@ function Gate() {
     );
   }
 
+  // Jen pro vývoj na webu: ?designpreview otevře appku bez přihlášení,
+  // aby šel vzhled zkontrolovat. V buildu pro web ani v appce nefunguje (__DEV__ = false).
+  const designPreview = __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('designpreview');
+  if (designPreview && !window.location.search.includes('designpreview=welcome')) return <Navigator />;
+
   if (hasSession) {
     // Výběr jazyka se ukáže jednou, hned po prvním přihlášení / registraci.
     // SyncManager stáhne/nahrává data účtu (přežijí i smazání appky).

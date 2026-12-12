@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, Field, ScreenScroll, StackHeader, Pill, EmptyState } from '../components/ui';
 import { gradients } from '../theme';
@@ -295,11 +295,11 @@ function AIGenerateModal({ visible, onClose, onGenerate, sources }: {
 
 const styles = StyleSheet.create({
   bigEmoji: { width: 68, height: 68, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  title: { fontSize: font.h2, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  title: { fontSize: font.h2, fontWeight: '700', color: colors.text, textAlign: 'center' },
   statsRow: { flexDirection: 'row', marginTop: spacing.md, width: '100%' },
-  statValue: { fontSize: font.h3, fontWeight: '800' },
+  statValue: { fontSize: font.h3, fontWeight: '700' },
   statLabel: { fontSize: font.tiny, color: colors.textMuted, fontWeight: '600' },
-  listHeader: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginTop: spacing.xl, marginBottom: spacing.md },
+  listHeader: { fontSize: font.h3, fontWeight: '700', color: colors.text, marginTop: spacing.xl, marginBottom: spacing.md },
 
   // nahraný materiál (fotka poznámek)
   sourceItem: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xxl },
   handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginBottom: 4 },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, marginBottom: 4 },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginBottom: spacing.md },
   pickLabel: { fontSize: font.small, fontWeight: '700', color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.sm },
   countPick: { flex: 1, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
 const pickerStyles = StyleSheet.create({
   bg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
   sheet: { width: '100%', maxWidth: 420, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.accentLine, borderRadius: radius.xl, padding: spacing.lg },
-  title: { fontSize: font.h3, fontWeight: '800', color: colors.text },
+  title: { fontSize: font.h3, fontWeight: '700', color: colors.text },
   sub: { fontSize: font.small, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
   warnWrap: { position: 'absolute', left: 0, right: 0, top: 60, alignItems: 'center', paddingHorizontal: spacing.lg },
   warn: { backgroundColor: colors.amberSoft, borderColor: colors.amber, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, maxWidth: 420 },

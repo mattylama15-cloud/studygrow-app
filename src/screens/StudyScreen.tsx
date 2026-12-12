@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Modal, ScrollView, ActivityIndicator } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, font, radius, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
@@ -192,7 +192,7 @@ function FinishView({ count, onClose, onAgain, t }: { count: number; onClose: ()
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 8 }}>
       <Text style={{ fontSize: 56 }}>🎉</Text>
-      <Text style={{ fontSize: font.h2, fontWeight: '800', color: colors.text }}>{t('study.finished')}</Text>
+      <Text style={{ fontSize: font.h2, fontWeight: '700', color: colors.text }}>{t('study.finished')}</Text>
       <Text style={{ fontSize: font.body, color: colors.textMuted, textAlign: 'center' }}>{t('study.reviewed', { n: count, xp: count * 3 })}</Text>
       <View style={{ height: spacing.lg }} />
       <Button title={t('study.homeBtn')} icon="home" onPress={onAgain} style={{ alignSelf: 'stretch' }} />
@@ -206,8 +206,8 @@ const styles = StyleSheet.create({
   progressFill: { height: 6, backgroundColor: colors.primary, borderRadius: 3 },
   cardArea: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   flashcard: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl, minHeight: 320, alignItems: 'center', justifyContent: 'center', ...shadow.card },
-  qLabel: { fontSize: font.tiny, fontWeight: '800', color: colors.textFaint, letterSpacing: 1, marginBottom: spacing.lg },
-  front: { fontSize: font.h2, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  qLabel: { fontSize: font.tiny, fontWeight: '700', color: colors.textFaint, letterSpacing: 1, marginBottom: spacing.lg },
+  front: { fontSize: font.h2, fontWeight: '700', color: colors.text, textAlign: 'center' },
   divider: { height: 1, backgroundColor: colors.border, alignSelf: 'stretch', marginVertical: spacing.lg },
   back: { fontSize: font.body, color: colors.text, textAlign: 'center', lineHeight: 24 },
   tapHint: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing.xl },
@@ -215,15 +215,15 @@ const styles = StyleSheet.create({
   footer: { padding: spacing.lg },
   gradeRow: { flexDirection: 'row', gap: 12 },
   gradeBtn: { flex: 1, paddingVertical: 16, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8, ...shadow.soft },
-  gradeText: { color: '#fff', fontWeight: '800', fontSize: font.body },
+  gradeText: { color: '#fff', fontWeight: '700', fontSize: font.body },
   explainSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderColor: colors.accentLine, padding: spacing.lg, paddingBottom: spacing.xl },
   explainHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
-  explainTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
+  explainTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
   explainSub: { fontSize: font.small, color: colors.textMuted, marginTop: 2, marginBottom: spacing.md },
   styleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md },
   styleChip: { paddingHorizontal: 13, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   styleChipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  styleChipText: { fontWeight: '800', color: colors.text, fontSize: font.small },
+  styleChipText: { fontWeight: '700', color: colors.text, fontSize: font.small },
   explainText: { fontSize: font.body, color: colors.text, lineHeight: 23 },
   explainErr: { fontSize: font.small, color: colors.danger, fontWeight: '600' },
   explainHint: { fontSize: font.small, color: colors.textFaint, textAlign: 'center', paddingVertical: spacing.md },

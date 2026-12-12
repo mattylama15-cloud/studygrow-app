@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from './Icon';
 import { radius, shadow } from '../theme';
 
 // Default gray profile avatar. Rendered once globally by the Navigator and pinned

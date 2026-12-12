@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, KeyboardAvoidingView, Platform, TextInput } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, ScreenScroll, StackHeader } from '../components/ui';
@@ -485,7 +485,7 @@ function BlockModal({ visible, onClose, onAdd }: {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, gap: spacing.md, marginTop: spacing.md },
-  clock: { fontSize: 40, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'], lineHeight: 46 },
+  clock: { fontSize: 40, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'], lineHeight: 46 },
   clockLabel: { fontSize: font.small, color: colors.textMuted, fontWeight: '600', marginTop: 2 },
   cycleChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 10, marginTop: 4 },
   cycleChipTxt: { fontSize: font.tiny, fontWeight: '700' },
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
   presetRow: { flexDirection: 'row', gap: 8 },
   preset: { flex: 1, paddingVertical: 12, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   presetActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  presetText: { fontWeight: '800', color: colors.textMuted, fontSize: font.small },
+  presetText: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
   presetTextActive: { color: colors.primaryDark },
 
   // kroky cyklu
@@ -510,13 +510,13 @@ const styles = StyleSheet.create({
 
   statRow: { flexDirection: 'row', gap: 10, marginTop: spacing.md },
   statCard: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, paddingVertical: spacing.md, alignItems: 'center' },
-  statValue: { fontSize: font.h2, fontWeight: '800', color: colors.text, lineHeight: font.h2 + 4 },
+  statValue: { fontSize: font.h2, fontWeight: '700', color: colors.text, lineHeight: font.h2 + 4 },
   statUnit: { fontSize: font.small, fontWeight: '700' },
   statLabel: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
 
   section: { backgroundColor: colors.surface, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginTop: spacing.md },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
-  sectionTitle: { fontSize: font.body, fontWeight: '800', color: colors.text, lineHeight: font.body + 4 },
+  sectionTitle: { fontSize: font.body, fontWeight: '700', color: colors.text, lineHeight: font.body + 4 },
   sectionSub: { fontSize: font.small, fontWeight: '600', color: colors.textMuted },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   addTxt: { fontSize: font.small, fontWeight: '700', color: colors.primary },
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   bubbleRight: { right: 0 },
   chartBubbleDay: { fontSize: font.tiny, fontWeight: '700', color: '#fff', lineHeight: font.tiny + 2 },
   chartBubbleDate: { fontSize: font.tiny, fontWeight: '500', color: 'rgba(255,255,255,0.9)', lineHeight: font.tiny + 2 },
-  chartBubbleTime: { fontSize: font.h3, fontWeight: '800', color: '#fff', lineHeight: font.h3 + 2 },
+  chartBubbleTime: { fontSize: font.h3, fontWeight: '700', color: '#fff', lineHeight: font.h3 + 2 },
   plotRow: { flexDirection: 'row', marginTop: 4 },
   plot: { flex: 1, position: 'relative' },
   grid: { position: 'absolute', left: 0, right: 0, height: 0, borderTopWidth: 0.5, borderTopColor: colors.border },
@@ -559,12 +559,12 @@ const styles = StyleSheet.create({
 
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
   sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.accentLine },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, lineHeight: font.h3 + 6 },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: font.h3 + 6 },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 4, lineHeight: font.small + 6 },
   kindChip: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border },
   kindChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   kindTxt: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: spacing.md },
-  input: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 12, fontSize: font.h2, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  input: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 12, fontSize: font.h2, fontWeight: '700', color: colors.text, textAlign: 'center' },
   inputUnit: { fontSize: font.body, fontWeight: '700', color: colors.textMuted },
 });

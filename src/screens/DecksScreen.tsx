@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing, shadow, deckColors, deckEmojis } from '../theme';
 import { Button, Card, EmptyState, Field, Pill, ScreenScroll, SectionHeader, StackHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';
@@ -175,11 +175,11 @@ export function CreateDeckModal({ visible, onClose, onCreate }: {
 
 const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.lg },
-  h1: { fontSize: font.h1, fontWeight: '800', color: colors.text },
+  h1: { fontSize: font.h1, fontWeight: '700', color: colors.text },
   sub: { fontSize: font.small, color: colors.textMuted, marginTop: 2 },
   dueCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.primary, borderRadius: radius.lg, padding: spacing.lg, ...shadow.card },
   dueIcon: { width: 44, height: 44, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
-  dueTitle: { color: '#fff', fontSize: font.body, fontWeight: '800' },
+  dueTitle: { color: '#fff', fontSize: font.body, fontWeight: '700' },
   dueSub: { color: 'rgba(255,255,255,0.85)', fontSize: font.small, marginTop: 1 },
   deckRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   deckEmoji: { width: 50, height: 50, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
   modalSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, padding: spacing.lg, paddingBottom: spacing.xxl },
   modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
-  modalTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text, marginBottom: spacing.md },
+  modalTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
   pickLabel: { fontSize: font.small, fontWeight: '700', color: colors.textMuted, marginTop: spacing.lg, marginBottom: spacing.sm },
   emojiPick: { width: 46, height: 46, borderRadius: radius.md, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   colorPick: { width: 36, height: 36, borderRadius: radius.pill },

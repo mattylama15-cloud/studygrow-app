@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, font, radius, spacing, shadow, gradients, isDark } from '../theme';
 import { supabase } from '../auth/supabase';
@@ -69,12 +69,12 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg },
-  h1: { fontSize: font.h1, fontWeight: '800', color: colors.text },
+  h1: { fontSize: font.h1, fontWeight: '700', color: colors.text },
   idCard: { alignItems: 'center', borderRadius: radius.xl, padding: spacing.xl, ...shadow.card },
   idCardLight: { borderWidth: 0.5, borderColor: colors.border },
   bigAvatar: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
   avatarText: { fontSize: 30, fontWeight: '600', color: isDark ? '#fff' : colors.primary },
-  name: { fontSize: font.h2, fontWeight: '800', color: isDark ? '#fff' : colors.text },
+  name: { fontSize: font.h2, fontWeight: '700', color: isDark ? '#fff' : colors.text },
   levelPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : colors.surfaceMuted, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, marginTop: spacing.sm },
   levelPillText: { color: isDark ? '#fff' : colors.text, fontWeight: '700', fontSize: font.small },
   xpTrack: { height: 8, borderRadius: 4, backgroundColor: isDark ? 'rgba(255,255,255,0.2)' : colors.border, overflow: 'hidden', alignSelf: 'stretch', marginTop: spacing.md },

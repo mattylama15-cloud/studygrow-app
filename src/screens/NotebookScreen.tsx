@@ -1,7 +1,7 @@
 // Obsah jednoho sešitu: poznámky, balíčky kartiček a testy + přidávání.
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing } from '../theme';
 import { StackHeader, Button, EmptyState } from '../components/ui';
 import { NotebookModal, tileBg, tileFg } from '../components/NotebookUI';

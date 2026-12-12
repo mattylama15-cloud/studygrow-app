@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Linking } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import * as Clipboard from 'expo-clipboard';
 import { colors, font, radius, spacing } from '../theme';
 import { Button, Card, ScreenScroll, StackHeader } from '../components/ui';
@@ -153,9 +153,9 @@ const styles = StyleSheet.create({
   lead: { fontSize: font.small, color: colors.textMuted, lineHeight: 20, marginTop: spacing.lg, marginBottom: spacing.md, paddingHorizontal: 2 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stepNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  stepNumText: { color: colors.primary, fontWeight: '800', fontSize: font.small },
+  stepNumText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
   stepText: { flex: 1, fontSize: font.small, color: colors.text, lineHeight: 20 },
-  section: { fontSize: font.small, fontWeight: '800', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing.xl, marginBottom: spacing.sm, marginLeft: 4 },
+  section: { fontSize: font.small, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.5, marginTop: spacing.xl, marginBottom: spacing.sm, marginLeft: 4 },
   input: { backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 11, fontSize: font.body, color: colors.text },
   keyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.sm },
   eyeBtn: { padding: 8 },

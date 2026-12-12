@@ -1,7 +1,7 @@
 // Sešity: barevná dlaždice (varianta C) a okno pro založení / úpravu sešitu.
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Modal, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from './Icon';
 import { colors, font, radius, spacing, isDark } from '../theme';
 import { Button } from './ui';
 import { useT } from '../i18n';

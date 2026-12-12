@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { LoadingOverlay } from '../components/LoadingOverlay';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import { colors, font, radius, spacing, shadow } from '../theme';
 import { Button, StackHeader, EmptyState } from '../components/ui';
@@ -109,7 +109,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
         <StackHeader title={title} onBack={nav.pop} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: 8 }}>
           <Text style={{ fontSize: 56 }}>{pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪'}</Text>
-          <Text style={{ fontSize: font.h1, fontWeight: '800', color: colors.text }}>{score} / {questions.length}</Text>
+          <Text style={{ fontSize: font.h1, fontWeight: '700', color: colors.text }}>{score} / {questions.length}</Text>
           <Text style={{ fontSize: font.body, color: colors.textMuted }}>{t('quiz.result', { pct, xp: score * 5 })}</Text>
           <View style={{ height: spacing.lg }} />
           <Button title={t('common.done')} icon="checkmark" onPress={nav.pop} style={{ alignSelf: 'stretch' }} />
@@ -184,7 +184,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
 const styles = StyleSheet.create({
   progressTrack: { height: 6, backgroundColor: colors.bgAlt, marginHorizontal: spacing.lg, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: 6, backgroundColor: colors.accent, borderRadius: 3 },
-  question: { fontSize: font.h3, fontWeight: '800', color: colors.text, lineHeight: 28 },
+  question: { fontSize: font.h3, fontWeight: '700', color: colors.text, lineHeight: 28 },
   option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: spacing.lg, borderRadius: radius.md, borderWidth: 1.5, ...shadow.soft },
   optionText: { fontSize: font.body, color: colors.text, flex: 1 },
   explain: { marginTop: spacing.lg, backgroundColor: colors.blueSoft, borderRadius: radius.md, padding: spacing.md },

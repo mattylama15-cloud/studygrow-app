@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import { colors, font, radius, spacing } from '../theme';
 import { Card, EmptyState, ScreenScroll, StackHeader } from '../components/ui';
 import { useApp } from '../state/AppContext';

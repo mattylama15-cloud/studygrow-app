@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Modal, TextInput, Platform, KeyboardAvoidingView, ActivityIndicator } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Icon as Ionicons } from '../components/Icon';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import { colors, font, radius, spacing, shadow } from '../theme';
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
   tabText: { fontWeight: '700', color: colors.textMuted, fontSize: font.small },
   tabTextActive: { color: colors.primaryDark },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  itemTitle: { fontSize: font.body, fontWeight: '800', color: colors.text },
+  itemTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
   itemMeta: { fontSize: font.tiny, color: colors.textMuted, marginTop: 2 },
   notePreview: { fontSize: font.small, color: colors.textMuted, marginTop: 10, lineHeight: font.small + 5 },
   modHint: { fontSize: font.tiny, color: colors.textFaint, textAlign: 'center', marginBottom: 8 },
@@ -582,14 +582,14 @@ const styles = StyleSheet.create({
   systemMsg: { fontSize: font.tiny, color: colors.textFaint, textAlign: 'center', marginVertical: 8, fontStyle: 'italic' },
   msgBubble: { borderWidth: 1, borderRadius: radius.md, padding: 10, marginVertical: 4, maxWidth: '85%' },
   msgMine: { alignSelf: 'flex-end' },
-  msgAuthor: { fontSize: font.tiny, fontWeight: '800', marginBottom: 2 },
+  msgAuthor: { fontSize: font.tiny, fontWeight: '700', marginBottom: 2 },
   msgText: { fontSize: font.small, color: colors.text, lineHeight: font.small + 5 },
   composer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: spacing.md, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
   composerInput: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceMuted, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 10, fontSize: font.body, color: colors.text },
   sendBtn: { width: 42, height: 42, borderRadius: radius.pill, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: spacing.xl },
   sheet: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.accentLine },
-  sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.text },
+  sheetTitle: { fontSize: font.h3, fontWeight: '700', color: colors.text },
   sheetSub: { fontSize: font.small, color: colors.textMuted, marginTop: 4, lineHeight: font.small + 6 },
   pickerSheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, borderWidth: 1, borderColor: colors.accentLine, padding: spacing.lg, paddingBottom: spacing.xl },
   pickerHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, alignSelf: 'center', marginBottom: spacing.md },
