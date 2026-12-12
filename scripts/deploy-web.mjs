@@ -29,8 +29,8 @@ const MANIFEST = {
   scope: '/studygrow/',
   display: 'standalone',
   orientation: 'portrait',
-  background_color: '#F4F7F5',
-  theme_color: '#16A34A',
+  background_color: '#EEF0F4',
+  theme_color: '#008566',
   icons: [
     { src: '/studygrow/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
     { src: '/studygrow/icon.png', sizes: '1024x1024', type: 'image/png', purpose: 'maskable' },
