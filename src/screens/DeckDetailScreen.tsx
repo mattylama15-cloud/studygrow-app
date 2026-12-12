@@ -57,7 +57,7 @@ export function DeckDetailScreen({ params }: { params?: Record<string, any> }) {
             <View style={styles.grayPill}><Text style={styles.grayPillText}>{subjectLabel(deck.subject, t)}</Text></View>
           ) : null}
           <View style={styles.statsRow}>
-            <Stat value={`${cards.length}`} label={t('deck.stat.cards')} />
+            <Stat value={`${cards.length}`} label={t('deck.stat.cards', { n: cards.length })} />
             <Stat value={`${due}`} label={t('deck.stat.due')} sep />
             <Stat value={`${mastery} %`} label={t('deck.stat.mastery')} sep />
           </View>
