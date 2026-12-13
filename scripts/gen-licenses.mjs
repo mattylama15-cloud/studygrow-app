@@ -71,6 +71,13 @@ pkgs.set('pdfjs-dist', {
   name: 'pdfjs-dist (PDF.js)', version: pdfjsPkg.version, lic: 'Apache-2.0', url: 'https://mozilla.github.io/pdf.js/',
   text: readFileSync(resolve(root, 'node_modules/pdfjs-dist/LICENSE'), 'utf8').trim(),
 });
+// Přirozený hlas: motor leží v public/tts, modely se stahují z Hugging Face (src/voice/engine.ts).
+const extra = (f) => readFileSync(resolve(root, 'scripts/licenses', f), 'utf8').trim();
+pkgs.set('onnxruntime-web', { name: 'onnxruntime-web', version: '1.31.1', lic: 'MIT', url: 'https://github.com/microsoft/onnxruntime', text: extra('onnxruntime.txt') });
+pkgs.set('supertonic-3', {
+  name: 'Supertonic 3 (voice model, © Supertone, Inc.; INT8 version by soniqo)', version: '', lic: 'BigScience Open RAIL-M',
+  url: 'https://huggingface.co/Supertone/supertonic-3', text: extra('supertonic-3.txt'),
+});
 const list = [...pkgs.values()].sort((a, b) => a.name.localeCompare(b.name));
 console.log(`▶ ${list.length} balíčků ve výsledné appce`);
 

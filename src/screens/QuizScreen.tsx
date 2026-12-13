@@ -9,6 +9,7 @@ import { Button, StackHeader, EmptyState } from '../components/ui';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { useSwipeGuard } from '../navigation/swipe';
+import { useQuizVoice } from '../voice/useQuizVoice';
 import { generateQuiz, GeneratedQuiz, AIError } from '../ai/client';
 import { useT } from '../i18n';
 
@@ -84,6 +85,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
   useSwipeGuard({ blocked: !finished && (index > 0 || selected !== null) });
+  const voice = useQuizVoice({ q: finished ? null : questions?.[index], next: questions?.[index + 1], picked: selected });
 
   if (loading) {
     return (
@@ -157,10 +159,11 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <StackHeader title={t('quiz.question', { n: index + 1, total: questions.length })} onBack={nav.pop} />
+      <StackHeader title={t('quiz.question', { n: index + 1, total: questions.length })} onBack={nav.pop} right={voice.button} />
       <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${(index / questions.length) * 100}%` }]} /></View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-        <Text style={styles.question}>{q.question}</Text>
+        {voice.notice}
+        <Text style={[styles.question, voice.reading('q')]}>{q.question}</Text>
         <View style={{ gap: 10, marginTop: 10 }}>
           {q.options.map((opt, i) => {
             const isCorrect = i === q.answerIndex;
@@ -171,7 +174,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
             else if (answered && isPicked && !isCorrect) { border = colors.danger; borderWidth = 2; icon = 'close'; }
             return (
               <Pressable key={i} onPress={() => choose(i)} accessibilityRole="button"
-                style={({ pressed }) => [styles.option, { borderColor: border, borderWidth, padding: 16 - borderWidth }, pressed && !answered && { opacity: 0.85 }]}>
+                style={({ pressed }) => [styles.option, { borderColor: border, borderWidth, padding: 16 - borderWidth }, voice.reading(`o${i}`), pressed && !answered && { opacity: 0.85 }]}>
                 <Text style={styles.optionText}>{opt}</Text>
                 {icon && <Ionicons name={icon} size={20} color={isCorrect ? colors.primary : colors.danger} weight={isCorrect ? 'fill' : 'bold'} />}
               </Pressable>
@@ -190,6 +193,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
           <Button title={t(index + 1 >= questions.length ? 'quiz.finish' : 'quiz.nextQuestion')} onPress={next} />
         </View>
       )}
+      {voice.dialog}
     </View>
   );
 }
@@ -197,7 +201,7 @@ export function QuizScreen({ params }: { params?: Record<string, any> }) {
 const styles = StyleSheet.create({
   progressTrack: { height: 4, backgroundColor: colors.bgAlt, marginHorizontal: 16, borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: 4, backgroundColor: colors.primary, borderRadius: 2 },
-  question: { fontSize: 24, fontWeight: '600', color: colors.text, lineHeight: 30, letterSpacing: -0.5, marginTop: 24, marginBottom: 4, marginHorizontal: 2 },
+  question: { fontSize: 24, fontWeight: '600', color: colors.text, lineHeight: 30, letterSpacing: -0.5, marginTop: 20, marginHorizontal: -6, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden' },
   option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 16, backgroundColor: colors.surface, ...shadow.card },
   optionText: { fontSize: 17, color: colors.text, flex: 1, letterSpacing: -0.3, lineHeight: 22 },
   explain: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, backgroundColor: colors.primarySoft, borderRadius: 14, paddingVertical: 11, paddingHorizontal: 14 },

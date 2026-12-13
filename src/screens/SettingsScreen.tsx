@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
 import { View, Text, StyleSheet, TextInput, Pressable, Platform, Linking } from 'react-native';
 import { Modal } from '../components/Modal';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,6 +7,7 @@ import { colors, shadow, THEME_PRESETS } from '../theme';
 import { Button, ScreenScroll, SectionHeader, StackHeader } from '../components/ui';
 import { useApp, seed } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
+import { NATURAL_MB, chooseVoice, getVoiceState, naturalSupported, subscribeVoice } from '../voice/engine';
 import { useT } from '../i18n';
 import { supabase } from '../auth/supabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -47,7 +48,8 @@ export function SettingsScreen() {
   const [blockedOpen, setBlockedOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteErr, setDeleteErr] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'name' | 'lang' | 'mode' | 'color'>(null);
+  const [sheet, setSheet] = useState<null | 'name' | 'lang' | 'voice' | 'mode' | 'color'>(null);
+  const voice = useSyncExternalStore(subscribeVoice, getVoiceState, getVoiceState);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
   const credits = useCredits();
@@ -129,6 +131,10 @@ export function SettingsScreen() {
             value={t(`settings.mode.${modeId}`)} onPress={() => setSheet('mode')} />
           <SettingsRow icon="color-palette-outline" label={t('settings.appColor')}
             right={<View style={[styles.dot, { backgroundColor: colorPreset.swatch }]} />} onPress={() => setSheet('color')} />
+          {naturalSupported && (
+            <SettingsRow icon="volume-high" label={t('settings.voice')}
+              value={t(voice.choice === 'natural' ? 'settings.voice.natural' : 'settings.voice.device')} onPress={() => setSheet('voice')} />
+          )}
           {/* Dočasné, dokud AI běží přes Groq — zmizí po přepnutí na Clauda. */}
           <SettingsRow icon="key-outline" label={t('settings.connectAi')} last
             onPress={() => nav.push('AiKey')} />
@@ -223,6 +229,18 @@ export function SettingsScreen() {
                       lead={<CodeTile code={l.cc} />}
                       onPress={() => { updateSettings({ lang: l.code }); setSheet(null); }} />
                   ))}
+                </View>
+              </>
+            )}
+            {sheet === 'voice' && (
+              <>
+                <Text style={styles.sheetTitle}>{t('settings.voice')}</Text>
+                <Text style={styles.sheetSub}>{t('voice.askSub', { mb: NATURAL_MB })}</Text>
+                <View style={[styles.sheetGroup, styles.raised]}>
+                  <PickRow label={t('settings.voice.natural')} selected={voice.choice === 'natural'} lead={<IconTile icon="volume-high" />}
+                    onPress={() => { chooseVoice('natural'); setSheet(null); }} />
+                  <PickRow label={t('settings.voice.device')} selected={voice.choice !== 'natural'} lead={<IconTile icon="phone-portrait-outline" />} last
+                    onPress={() => { chooseVoice('device'); setSheet(null); }} />
                 </View>
               </>
             )}

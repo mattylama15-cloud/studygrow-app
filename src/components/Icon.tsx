@@ -73,6 +73,7 @@ import { List } from 'phosphor-react-native/src/icons/List';
 import { Globe } from 'phosphor-react-native/src/icons/Globe';
 import { Pause } from 'phosphor-react-native/src/icons/Pause';
 import { Stop } from 'phosphor-react-native/src/icons/Stop';
+import { SpeakerHigh } from 'phosphor-react-native/src/icons/SpeakerHigh';
 import { Play } from 'phosphor-react-native/src/icons/Play';
 import { Eye } from 'phosphor-react-native/src/icons/Eye';
 import { EyeSlash } from 'phosphor-react-native/src/icons/EyeSlash';
@@ -139,7 +140,7 @@ const MAP: Record<string, PIcon> = {
   recording: Record, refresh: ArrowsClockwise, 'refresh-circle': ArrowsClockwise, repeat: Repeat, rose: Flower,
   save: FloppyDisk, school: GraduationCap, send: PaperPlaneRight, settings: Gear, share: ShareNetwork,
   'share-social': ShareNetwork, 'shield-checkmark': ShieldCheck, sparkles: Lightning, square: Square, star: Star,
-  stop: Stop, sunny: Sun, text: TextAa, time: Clock, timer: Timer, today: CalendarCheck, trash: Trash,
+  stop: Stop, sunny: Sun, text: TextAa, time: Clock, timer: Timer, today: CalendarCheck, trash: Trash, 'volume-high': SpeakerHigh,
   trophy: Trophy, layers: Stack, notebook: Notebook, lock: Lock, 'lock-closed': Lock, 'lock-open': LockOpen,
   notifications: Bell, heart: Heart, funnel: Funnel, filter: Funnel, 'ellipsis-vertical': DotsThree,
 };

@@ -1,7 +1,7 @@
 // Rychlá kontrola před hodinou: vybereš poznámku, odhadneš, jak ji umíš,
 // odpovíš na 5 otázek za 5 minut a uvidíš odhad vedle skutečnosti
 // (spojeno s nápadem „Myslíš, že to umíš?").
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Icon as Ionicons } from '../components/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,6 +11,7 @@ import { LoadingOverlay } from '../components/LoadingOverlay';
 import { useApp } from '../state/AppContext';
 import { useNav } from '../navigation/Navigator';
 import { useSwipeGuard } from '../navigation/swipe';
+import { useQuizVoice } from '../voice/useQuizVoice';
 import { useT } from '../i18n';
 import { generateQuiz, resolveKey, AIError } from '../ai/client';
 import type { GeneratedQuiz } from '../ai/client';
@@ -56,6 +57,7 @@ export function QuickCheckScreen() {
   const [deckDone, setDeckDone] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const byVoice = useRef(false); // na další otázku se přejde až po dočtení
 
   const note = sel?.kind === 'note' ? notes.find((n) => n.id === sel.id) : undefined;
   const label = !sel ? '' : sel.kind === 'quiz'
@@ -132,15 +134,27 @@ export function QuickCheckScreen() {
   const choose = (i: number) => {
     if (picked != null) return;
     setPicked(i);
-    // Krátké ukázání správné odpovědi, pak další otázka.
-    setTimeout(() => {
-      const next = [...answers, i];
-      if (idx + 1 >= qs.length) { finish(next); return; }
-      setAnswers(next);
-      setIdx(idx + 1);
-      setPicked(null);
-    }, 900);
+    // Krátké ukázání správné odpovědi, pak další otázka. Při předčítání se čeká na dočtení.
+    if (voice.on) byVoice.current = true; else setTimeout(() => advance(i), 900);
   };
+  const advance = (i: number) => {
+    const next = [...answers, i];
+    if (idx + 1 >= qs.length) { finish(next); return; }
+    setAnswers(next);
+    setIdx(idx + 1);
+    setPicked(null);
+  };
+  // Vysvětlení se tu neukazuje, proto se ani nečte.
+  const plain = (x?: GeneratedQuiz) => (x ? { question: x.question, options: x.options, answerIndex: x.answerIndex } : null);
+  const voiceQ = useMemo(() => (phase === 'quiz' ? plain(qs[idx]) : null), [phase, qs, idx]);
+  const voice = useQuizVoice({ q: voiceQ, next: plain(qs[idx + 1]), picked, onFeedbackEnd: () => { if (byVoice.current && picked != null) { byVoice.current = false; advance(picked); } } });
+  // Předčítání vypnuté uprostřed výsledku → pokračovat jako bez něj.
+  useEffect(() => {
+    if (voice.on || !byVoice.current || picked == null) return;
+    byVoice.current = false;
+    const id = setTimeout(() => advance(picked), 900);
+    return () => clearTimeout(id);
+  }, [voice.on]);
 
   const makeDeck = () => {
     const wrong = qs.filter((q, i) => answers[i] !== q.answerIndex);
@@ -160,21 +174,22 @@ export function QuickCheckScreen() {
     const q = qs[idx];
     return (
       <View style={{ flex: 1 }}>
-        <StackHeader title={t('quickCheck.title')} onBack={() => finish(answers)} />
+        <StackHeader title={t('quickCheck.title')} onBack={() => finish(answers)} right={voice.button} />
         <View style={styles.body}>
           <View style={styles.qTop}>
             <Text style={styles.muted}>{t('quickCheck.question', { n: idx + 1, total: qs.length })}</Text>
             <View style={styles.timer}><Ionicons name="time-outline" size={15} color={left <= 60 ? colors.danger : colors.textMuted} /><Text style={[styles.timerText, left <= 60 && { color: colors.danger }]}>{mm}</Text></View>
           </View>
           <View style={styles.track}><View style={[styles.fill, { width: `${(idx / qs.length) * 100}%` }]} /></View>
-          <Text style={styles.question}>{q.question}</Text>
+          {voice.notice}
+          <Text style={[styles.question, voice.reading('q')]}>{q.question}</Text>
           {q.options.map((o, i) => {
             const show = picked != null;
             const correct = i === q.answerIndex;
             const mine = i === picked;
             return (
               <Pressable key={i} onPress={() => choose(i)} accessibilityRole="button"
-                style={[styles.opt, show && correct && styles.optOk, show && mine && !correct && styles.optBad]}>
+                style={[styles.opt, show && correct && styles.optOk, show && mine && !correct && styles.optBad, voice.reading(`o${i}`)]}>
                 <Text style={styles.optText}>{o}</Text>
                 {show && correct && <Ionicons name="checkmark-circle" size={20} color={colors.primary} weight="fill" />}
                 {show && mine && !correct && <Ionicons name="close" size={20} color={colors.danger} weight="bold" />}
@@ -182,6 +197,7 @@ export function QuickCheckScreen() {
             );
           })}
         </View>
+        {voice.dialog}
       </View>
     );
   }
@@ -359,7 +375,7 @@ const styles = StyleSheet.create({
   timerText: { fontSize: 15, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   track: { height: 4, borderRadius: 2, backgroundColor: colors.bgAlt, overflow: 'hidden', marginTop: 8 },
   fill: { height: 4, backgroundColor: colors.primary },
-  question: { fontSize: 24, fontWeight: '600', color: colors.text, lineHeight: 30, letterSpacing: -0.5, marginTop: 24, marginBottom: 4, marginHorizontal: 2 },
+  question: { fontSize: 24, fontWeight: '600', color: colors.text, lineHeight: 30, letterSpacing: -0.5, marginTop: 20, marginHorizontal: -6, paddingVertical: 4, paddingHorizontal: 8, borderRadius: 10, overflow: 'hidden' },
   opt: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, backgroundColor: colors.surface, borderWidth: 0.5, borderColor: colors.edge, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 16, ...shadow.card },
   optOk: { borderColor: colors.primary, borderWidth: 2, paddingVertical: 12.5, paddingHorizontal: 14.5 },
   optBad: { borderColor: colors.danger, borderWidth: 2, paddingVertical: 12.5, paddingHorizontal: 14.5 },
